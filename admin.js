@@ -44,6 +44,10 @@ document.querySelectorAll("[data-not-ready]").forEach((button) => {
   button.addEventListener("click", () => message(button.dataset.notReady));
 });
 
+$("review-member-plans").addEventListener("click", () => {
+  showConsoleTab("plans");
+});
+
 if (!window.supabase) {
   message("Pustaka log masuk tidak dapat dimuatkan. Semak sambungan internet dan muat semula.");
 } else {
