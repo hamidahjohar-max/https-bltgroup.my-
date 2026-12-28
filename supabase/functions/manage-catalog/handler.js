@@ -185,10 +185,11 @@ export async function handleRequest(request, env, fetcher = fetch) {
         return reply(400, { error: "Pembayar atau julat tarikh tidak sah." });
       }
       if (body.action === "save-reward-plan" &&
-          (!Array.isArray(payload.catalogPlanIds) || payload.catalogPlanIds.length > 100 ||
+          (!Array.isArray(payload.catalogPlanIds) || payload.catalogPlanIds.length < 1 ||
+           payload.catalogPlanIds.length > 100 ||
            payload.catalogPlanIds.some((id) => typeof id !== "string" || !uuid.test(id)) ||
            new Set(payload.catalogPlanIds).size !== payload.catalogPlanIds.length)) {
-        return reply(400, { error: "Senarai Katalog Plan tidak sah." });
+        return reply(400, { error: "Pilih sekurang-kurangnya satu Katalog Plan yang sah." });
       }
     }
     if (payload.id !== undefined && (typeof payload.id !== "string" || !uuid.test(payload.id))) {

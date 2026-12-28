@@ -141,6 +141,18 @@ test("invalid dates and duplicate reward plan links are rejected before database
   assert.equal(duplicateApi.calls.some((call) => call.url.includes("/rpc/manage_catalog_record")), false);
 });
 
+test("reward plans require at least one linked catalog plan", async () => {
+  for (const catalogPlanIds of [[], undefined]) {
+    const api = mockApi();
+    const result = await handleRequest(request({
+      action: "save-reward-plan", name: "Reward", payerId: id, tierConfig, catalogPlanIds,
+    }), env, api.fetcher);
+    assert.equal(result.status, 400);
+    assert.match((await result.json()).error, /sekurang-kurangnya satu Katalog Plan/);
+    assert.equal(api.calls.some((call) => call.url.includes("/rpc/manage_catalog_record")), false);
+  }
+});
+
 test("plan saves cannot skip the tier configuration", async () => {
   const api = mockApi();
   const result = await handleRequest(request({
