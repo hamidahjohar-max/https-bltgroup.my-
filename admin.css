@@ -82,7 +82,7 @@ input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid 
 body.is-authenticated {
   color-scheme: light;
   color: #142238;
-  background: #f5f7fb;
+  background: #e8f2ff;
 }
 body.is-authenticated .admin-header,
 body.is-authenticated .admin-main > .eyebrow,
