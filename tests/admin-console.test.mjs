@@ -23,12 +23,15 @@ test("a successful invitation clears the form and reports success", async () => 
   }
   const client = {
     auth: {
-      getSession: async () => ({ data: { session: null }, error: null }),
+      getSession: async () => ({ data: { session: { user: { id: "master" } } }, error: null }),
       onAuthStateChange() {}
     },
+    from: () => ({ select: () => ({ eq: () => ({
+      maybeSingle: async () => ({ data: { name: "Master", role: "master_admin" }, error: null })
+    }) }) }),
     functions: {
       invoke: async (_name, { body }) => ({
-        data: body.action === "list" ? { admins: [] } : {},
+        data: body.action === "list" ? { admins: [] } : body.action === "capabilities" ? { roles: true } : {},
         error: null
       })
     }
@@ -49,6 +52,8 @@ test("a successful invitation clears the form and reports success", async () => 
   });
   element("invite-name").value = "Admin";
   element("invite-email").value = "admin@example.test";
+  element("invite-role").value = "data_admin";
+  await new Promise((resolve) => setImmediate(resolve));
   const event = { currentTarget: element("invite-form"), preventDefault() {} };
   const submitted = handlers["invite-form:submit"](event);
   event.currentTarget = null;
