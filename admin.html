@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Admin — Billion Tribe</title>
     <link rel="icon" href="billion-journey-logo.jpeg" type="image/jpeg" />
-    <link rel="stylesheet" href="admin.css?v=menu-font-20261228" />
+    <link rel="stylesheet" href="admin.css?v=admin-roles-20261228" />
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-    <script defer src="admin.js?v=console-20261228"></script>
+    <script defer src="admin.js?v=admin-roles-20261228"></script>
   </head>
   <body>
     <header class="admin-header">
@@ -130,6 +130,7 @@
               <div class="admin-management-grid">
                 <section class="panel management-panel" aria-labelledby="admin-list-title">
                   <h2 id="admin-list-title">Senarai admin</h2>
+                  <p id="roles-status" role="status"></p>
                   <ul id="admin-list" class="admin-list"></ul>
                 </section>
                 <section class="panel management-panel" aria-labelledby="invite-title">
@@ -140,7 +141,15 @@
                     <input id="invite-name" maxlength="100" required />
                     <label for="invite-email">Emel</label>
                     <input id="invite-email" type="email" maxlength="254" required />
-                    <button class="primary-button" type="submit">Hantar jemputan</button>
+                    <label for="invite-role">Peranan</label>
+                    <select id="invite-role" required>
+                      <option value="">Pilih peranan</option>
+                      <option value="super_admin">Super Admin</option>
+                      <option value="campaign_admin">Admin Khas</option>
+                      <option value="data_admin">Admin Data</option>
+                      <option value="finance_controller">Finance Controller</option>
+                    </select>
+                    <button id="invite-submit" class="primary-button" type="submit" disabled>Hantar jemputan</button>
                   </form>
                 </section>
               </div>

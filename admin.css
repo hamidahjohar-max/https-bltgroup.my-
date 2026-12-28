@@ -53,7 +53,7 @@ p { line-height: 1.6; }
 .admin-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; border-bottom: 1px solid #203a55; overflow-wrap: anywhere; }
 form { display: grid; gap: 10px; }
 label { font-size: 14px; font-weight: 600; }
-input { width: 100%; padding: 12px; border: 1px solid #37546f; border-radius: 6px; background: #071326; color: #fff; }
+input, .management-panel select { width: 100%; padding: 12px; border: 1px solid #37546f; border-radius: 6px; background: #071326; color: #fff; }
 input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid #67caff; outline-offset: 3px; }
 .primary-button, .secondary-button, .admin-list button { padding: 11px 16px; border: 1px solid #36516b; border-radius: 7px; color: #edf6ff; background: #111f34; }
 .primary-button { justify-self: start; margin-top: 10px; border-color: #347bff; background: #1762f5; font-weight: 700; }

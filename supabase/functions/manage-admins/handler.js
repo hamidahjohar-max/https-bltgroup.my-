@@ -3,6 +3,9 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+const assignableRoles = ["super_admin", "campaign_admin", "data_admin", "finance_controller"];
+const roleLimits = { super_admin: 4, campaign_admin: 1, data_admin: 5, finance_controller: 2 };
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function reply(status, body) {
   return new Response(JSON.stringify(body), {
@@ -49,13 +52,34 @@ export async function handleRequest(request, env, fetcher = fetch) {
       return reply(200, { admins: await response.json() });
     }
 
+    if (["capabilities", "invite", "set-role"].includes(body.action)) {
+      const ready = await fetcher(`${url}/rest/v1/rpc/admin_roles_ready`, {
+        method: "POST",
+        headers: { ...apiHeaders, "Content-Type": "application/json" },
+        body: "{}",
+      });
+      if (!ready.ok || await ready.json() !== true) {
+        return reply(503, { error: "Pengurusan peranan belum disediakan pada pangkalan data." });
+      }
+      if (body.action === "capabilities") return reply(200, { roles: true });
+    }
+
     if (body.action === "invite") {
       const name = typeof body.name === "string" ? body.name.trim() : "";
       const email = typeof body.email === "string" ? body.email.trim() : "";
-      if (!name || name.length > 100 || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        return reply(400, { error: "Masukkan nama dan emel yang sah." });
+      if (!name || name.length > 100 || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+          !assignableRoles.includes(body.role)) {
+        return reply(400, { error: "Masukkan nama, emel dan peranan yang sah." });
       }
       if (!redirect) return reply(500, { error: "Alamat jemputan belum dikonfigurasikan." });
+      const countResponse = await fetcher(
+        `${url}/rest/v1/admin_users?select=id&role=eq.${encodeURIComponent(body.role)}`,
+        { headers: apiHeaders },
+      );
+      if (!countResponse.ok) return reply(500, { error: "Had peranan tidak dapat disemak." });
+      if ((await countResponse.json()).length >= roleLimits[body.role]) {
+        return reply(409, { error: "Had untuk peranan ini telah penuh." });
+      }
       const inviteResponse = await fetcher(`${url}/auth/v1/invite?redirect_to=${encodeURIComponent(redirect)}`, {
         method: "POST",
         headers: { ...apiHeaders, "Content-Type": "application/json" },
@@ -69,18 +93,40 @@ export async function handleRequest(request, env, fetcher = fetch) {
       const insert = await fetcher(`${url}/rest/v1/admin_users`, {
         method: "POST",
         headers: { ...apiHeaders, "Content-Type": "application/json", Prefer: "return=minimal" },
-        body: JSON.stringify({ id: invited.id, name, role: "admin" }),
+        body: JSON.stringify({ id: invited.id, name, role: body.role }),
       });
-      if (!insert.ok) return reply(500, { error: "Jemputan dihantar tetapi akses admin gagal disimpan. Semak akaun dalam Supabase." });
+      if (!insert.ok) return reply(500, { error: "Jemputan dihantar tetapi akses admin gagal disimpan. Semak had peranan dan akaun dalam Supabase." });
+      return reply(200, { ok: true });
+    }
+
+    if (body.action === "set-role") {
+      if (typeof body.id !== "string" || !uuid.test(body.id) || !assignableRoles.includes(body.role)) {
+        return reply(400, { error: "ID atau peranan tidak sah." });
+      }
+      const response = await fetcher(
+        `${url}/rest/v1/admin_users?id=eq.${encodeURIComponent(body.id)}&role=neq.master_admin`,
+        {
+          method: "PATCH",
+          headers: { ...apiHeaders, "Content-Type": "application/json", Prefer: "return=representation" },
+          body: JSON.stringify({ role: body.role }),
+        },
+      );
+      if (!response.ok) {
+        const detail = await response.json();
+        if (detail.message === "ADMIN_ROLE_LIMIT_REACHED") return reply(409, { error: "Had untuk peranan ini telah penuh." });
+        return reply(500, { error: "Peranan admin tidak dapat disimpan." });
+      }
+      const updated = await response.json();
+      if (updated.length !== 1) return reply(404, { error: "Admin tidak ditemui atau ialah master admin." });
       return reply(200, { ok: true });
     }
 
     if (body.action === "remove") {
-      if (typeof body.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.id)) {
+      if (typeof body.id !== "string" || !uuid.test(body.id)) {
         return reply(400, { error: "ID admin tidak sah." });
       }
       const response = await fetcher(
-        `${url}/rest/v1/admin_users?id=eq.${encodeURIComponent(body.id)}&role=eq.admin`,
+        `${url}/rest/v1/admin_users?id=eq.${encodeURIComponent(body.id)}&role=neq.master_admin`,
         { method: "DELETE", headers: { ...apiHeaders, Prefer: "return=representation" } },
       );
       if (!response.ok) return reply(500, { error: "Akses admin tidak dapat dibuang." });

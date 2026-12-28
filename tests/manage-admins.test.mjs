@@ -21,8 +21,11 @@ function mockApi(role = "master_admin") {
     calls.push({ url, options });
     if (url.endsWith("/auth/v1/user")) return json({ id });
     if (url.includes("select=role")) return json([{ role }]);
+    if (url.includes("/rpc/admin_roles_ready")) return json(true);
+    if (url.includes("select=id&role=eq.")) return json([]);
     if (url.includes("/auth/v1/invite")) return json({ id });
     if (options.method === "DELETE") return json([{ id }]);
+    if (options.method === "PATCH") return json([{ id }]);
     if (options.method === "POST") return new Response(null, { status: 201 });
     return json([{ id, name: "Test", role }]);
   };
@@ -36,30 +39,32 @@ test("requires a user token before querying data", async () => {
   assert.equal(result.status, 401);
 });
 
-test("ordinary admins cannot list or manage admins", async () => {
-  const api = mockApi("admin");
-  const result = await handleRequest(request({ action: "list" }), env, api.fetcher);
-  assert.equal(result.status, 403);
-  assert.equal(api.calls.length, 2);
+test("non-master roles cannot list or manage admins", async () => {
+  for (const role of ["admin", "super_admin", "campaign_admin", "data_admin", "finance_controller"]) {
+    const api = mockApi(role);
+    const result = await handleRequest(request({ action: "list" }), env, api.fetcher);
+    assert.equal(result.status, 403);
+    assert.equal(api.calls.length, 2);
+  }
 });
 
 test("master admin can invite an admin using the configured redirect", async () => {
   const api = mockApi();
-  const result = await handleRequest(request({ action: "invite", name: "  Hana  ", email: "hana@example.com" }), env, api.fetcher);
+  const result = await handleRequest(request({ action: "invite", name: "  Hana  ", email: "hana@example.com", role: "data_admin" }), env, api.fetcher);
   assert.equal(result.status, 200);
   const invite = api.calls.find((call) => call.url.includes("/auth/v1/invite"));
   assert.equal(new URL(invite.url).searchParams.get("redirect_to"), env.ADMIN_INVITE_REDIRECT_URL);
   const insert = api.calls.find((call) => call.url.endsWith("/rest/v1/admin_users"));
-  assert.deepEqual(JSON.parse(insert.options.body), { id, name: "Hana", role: "admin" });
+  assert.deepEqual(JSON.parse(insert.options.body), { id, name: "Hana", role: "data_admin" });
 });
 
 test("invite cannot be sent without a configured redirect", async () => {
   const api = mockApi();
-  const result = await handleRequest(request({ action: "invite", name: "Hana", email: "hana@example.com" }), {
+  const result = await handleRequest(request({ action: "invite", name: "Hana", email: "hana@example.com", role: "data_admin" }), {
     ...env, ADMIN_INVITE_REDIRECT_URL: "",
   }, api.fetcher);
   assert.equal(result.status, 500);
-  assert.equal(api.calls.length, 2);
+  assert.equal(api.calls.length, 3);
 });
 
 test("removal is restricted to regular admins and does not delete the auth user", async () => {
@@ -68,8 +73,48 @@ test("removal is restricted to regular admins and does not delete the auth user"
   assert.equal(result.status, 200);
   const deletion = api.calls.find((call) => call.options.method === "DELETE");
   assert.match(deletion.url, /\/rest\/v1\/admin_users\?/);
-  assert.match(deletion.url, /role=eq\.admin/);
+  assert.match(deletion.url, /role=neq\.master_admin/);
   assert.equal(api.calls.filter((call) => call.options.method === "DELETE").length, 1);
+});
+
+test("only permitted roles can be assigned and master admin cannot be targeted", async () => {
+  const api = mockApi();
+  const invalid = await handleRequest(request({ action: "set-role", id, role: "master_admin" }), env, api.fetcher);
+  assert.equal(invalid.status, 400);
+  assert.equal(api.calls.some((call) => call.options.method === "PATCH"), false);
+  const valid = await handleRequest(request({ action: "set-role", id, role: "super_admin" }), env, api.fetcher);
+  assert.equal(valid.status, 200);
+  const patch = api.calls.find((call) => call.options.method === "PATCH");
+  assert.match(patch.url, /role=neq\.master_admin/);
+  assert.deepEqual(JSON.parse(patch.options.body), { role: "super_admin" });
+});
+
+test("role operations fail closed until the database migration is ready", async () => {
+  const api = mockApi();
+  const fetcher = (url, options) => url.includes("/rpc/admin_roles_ready")
+    ? json({ error: "missing function" }, 404) : api.fetcher(url, options);
+  const result = await handleRequest(request({ action: "invite", name: "Hana", email: "hana@example.com", role: "data_admin" }), env, fetcher);
+  assert.equal(result.status, 503);
+  assert.equal(api.calls.some((call) => call.url.includes("/auth/v1/invite")), false);
+});
+
+test("full roles are rejected before sending an invitation", async () => {
+  const api = mockApi();
+  const fetcher = (url, options) => url.includes("select=id&role=eq.")
+    ? json([{ id }, { id }]) : api.fetcher(url, options);
+  const result = await handleRequest(request({
+    action: "invite", name: "Hana", email: "hana@example.com", role: "finance_controller"
+  }), env, fetcher);
+  assert.equal(result.status, 409);
+  assert.equal(api.calls.some((call) => call.url.includes("/auth/v1/invite")), false);
+});
+
+test("role limit violations are surfaced when assigning a role", async () => {
+  const api = mockApi();
+  const fetcher = (url, options) => options?.method === "PATCH"
+    ? json({ message: "ADMIN_ROLE_LIMIT_REACHED" }, 400) : api.fetcher(url, options);
+  const result = await handleRequest(request({ action: "set-role", id, role: "data_admin" }), env, fetcher);
+  assert.equal(result.status, 409);
 });
 
 test("an invalid target cannot be used to alter the deletion filter", async () => {

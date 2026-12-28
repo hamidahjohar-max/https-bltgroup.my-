@@ -2,6 +2,14 @@
 
 const projectUrl = "https://zkjhfssvhwlpxnjbqegq.supabase.co";
 const publishableKey = "sb_publishable_6fIgSfXNOUqAsaMp_lWXow_JSasGS7G";
+const roleLabels = {
+  master_admin: "Master Admin",
+  admin: "Admin lama — peranan belum ditetapkan",
+  super_admin: "Super Admin",
+  campaign_admin: "Admin Khas",
+  data_admin: "Admin Data",
+  finance_controller: "Finance Controller",
+};
 const $ = (id) => document.getElementById(id);
 const message = (text) => { $("message").textContent = text; };
 const show = (id) => {
@@ -46,6 +54,7 @@ if (!window.supabase) {
   if (isInvitation) sessionStorage.setItem("admin-invitation", "pending");
   let acceptingInvitation = isInvitation || sessionStorage.getItem("admin-invitation") === "pending";
   let refreshNumber = 0;
+  let rolesReady = false;
 
   async function manage(body) {
     const { data, error } = await client.functions.invoke("manage-admins", { body });
@@ -66,9 +75,31 @@ if (!window.supabase) {
     for (const admin of data.admins) {
       const item = document.createElement("li");
       const label = document.createElement("span");
-      label.textContent = `${admin.name} — ${admin.role}`;
+      label.textContent = `${admin.name} — ${roleLabels[admin.role] || admin.role}`;
       item.append(label);
-      if (admin.role === "admin") {
+      if (admin.role !== "master_admin") {
+        const select = $("invite-role").cloneNode(true);
+        select.removeAttribute("id");
+        select.setAttribute("aria-label", `Peranan untuk ${admin.name}`);
+        select.value = admin.role in roleLabels && admin.role !== "admin" ? admin.role : "";
+        select.disabled = !rolesReady;
+        const save = document.createElement("button");
+        save.type = "button";
+        save.textContent = "Simpan peranan";
+        save.disabled = !rolesReady;
+        save.addEventListener("click", async () => {
+          if (!select.value) { message("Sila pilih peranan."); return; }
+          save.disabled = true;
+          try {
+            await manage({ action: "set-role", id: admin.id, role: select.value });
+            message("Peranan admin telah disimpan.");
+            try { await loadAdmins(); } catch { message("Peranan disimpan, tetapi senarai tidak dapat dimuat semula."); }
+          } catch (error) {
+            message(error.message);
+            save.disabled = false;
+          }
+        });
+        item.append(select, save);
         const button = document.createElement("button");
         button.type = "button";
         button.textContent = "Buang akses";
@@ -96,6 +127,8 @@ if (!window.supabase) {
     if (currentRefresh !== refreshNumber) return;
     if (error) { message("Sesi tidak dapat dibaca. Sila muat semula."); return; }
     if (!data.session) {
+      rolesReady = false;
+      $("invite-submit").disabled = true;
       show("login-section");
       if (acceptingInvitation) {
         message("Jemputan tidak sah atau telah tamat tempoh. Minta jemputan baharu.");
@@ -113,7 +146,7 @@ if (!window.supabase) {
       message("Tidak dapat menyemak akses admin. Sila hubungi master admin.");
       return;
     }
-    if (!admin || !["admin", "master_admin"].includes(admin.role)) {
+    if (!admin || !Object.hasOwn(roleLabels, admin.role)) {
       await client.auth.signOut();
       show("login-section");
       message("Akaun ini tidak mempunyai akses admin.");
@@ -122,14 +155,30 @@ if (!window.supabase) {
     $("welcome").textContent = `Selamat datang, ${admin.name}`;
     $("account-role").textContent = `Peranan: ${admin.role}`;
     $("profile-name").textContent = admin.name;
-    $("profile-role").textContent = admin.role === "master_admin" ? "MASTER ADMIN" : "ADMIN";
+    $("profile-role").textContent = roleLabels[admin.role].toUpperCase();
     $("master-section").hidden = admin.role !== "master_admin";
     if ($("account-section").hidden) showConsoleTab("master-list");
     $("admin-access-note").hidden = admin.role === "master_admin" ||
       document.querySelector('[data-view="admins"]').hidden;
     show("account-section");
     if (admin.role === "master_admin") {
+      rolesReady = false;
+      $("invite-submit").disabled = true;
+      let ready = false;
+      try {
+        const capabilities = await manage({ action: "capabilities" });
+        ready = capabilities.roles === true;
+      } catch {
+        // The account list remains available even when role management is not ready.
+      }
+      if (currentRefresh !== refreshNumber) return;
+      rolesReady = ready;
+      $("roles-status").textContent = ready ? "" : "Pengurusan peranan belum diaktifkan pada pelayan dan pangkalan data.";
+      $("invite-submit").disabled = !rolesReady;
       try { await loadAdmins(); } catch (listError) { message(listError.message); }
+    } else {
+      rolesReady = false;
+      $("invite-submit").disabled = true;
     }
   }
 
@@ -164,6 +213,8 @@ if (!window.supabase) {
   $("logout").addEventListener("click", async () => {
     const { error } = await client.auth.signOut();
     if (error) { message("Log keluar gagal. Sila cuba lagi."); return; }
+    rolesReady = false;
+    $("invite-submit").disabled = true;
     $("admin-list").replaceChildren();
     message("Anda telah log keluar.");
     show("login-section");
@@ -175,14 +226,15 @@ if (!window.supabase) {
     const button = form.querySelector("button");
     button.disabled = true;
     try {
-      await manage({ action: "invite", name: $("invite-name").value.trim(), email: $("invite-email").value.trim() });
+      if (!rolesReady) throw new Error("Pengurusan peranan belum diaktifkan.");
+      await manage({ action: "invite", name: $("invite-name").value.trim(), email: $("invite-email").value.trim(), role: $("invite-role").value });
       form.reset();
       message("Jemputan dihantar. Admin baharu perlu menyemak emel mereka.");
       try { await loadAdmins(); } catch { message("Jemputan dihantar, tetapi senarai tidak dapat dimuat semula."); }
     } catch (error) {
       message(error.message);
     } finally {
-      button.disabled = false;
+      button.disabled = !rolesReady;
     }
   });
 
