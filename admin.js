@@ -44,6 +44,19 @@ document.querySelectorAll("[data-not-ready]").forEach((button) => {
   button.addEventListener("click", () => message(button.dataset.notReady));
 });
 
+document.querySelectorAll("[data-catalog-tab]").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll("[data-catalog-tab]").forEach((item) => {
+      const active = item.dataset.catalogTab === tab.dataset.catalogTab;
+      item.classList.toggle("catalog-tab-active", active);
+      item.setAttribute("aria-pressed", String(active));
+    });
+    document.querySelectorAll("[data-catalog-panel]").forEach((panel) => {
+      panel.hidden = panel.dataset.catalogPanel !== tab.dataset.catalogTab;
+    });
+  });
+});
+
 $("review-member-plans").addEventListener("click", () => {
   showConsoleTab("plans");
 });

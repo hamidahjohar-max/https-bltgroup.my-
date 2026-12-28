@@ -62,3 +62,38 @@ test("a successful invitation clears the form and reports success", async () => 
   assert.equal(element("invite-form").resetCalled, true);
   assert.match(element("message").textContent, /Jemputan dihantar/);
 });
+
+test("catalog tabs switch between catalog and reward plan", async () => {
+  function tab(name) {
+    return {
+      dataset: { catalogTab: name },
+      classList: { toggle(_name, active) { this.active = active; } },
+      setAttribute(_name, value) { this.pressed = value; },
+      addEventListener(_type, handler) { this.click = handler; }
+    };
+  }
+  const tabs = [tab("catalog"), tab("reward")];
+  const panels = [
+    { dataset: { catalogPanel: "catalog" }, hidden: false },
+    { dataset: { catalogPanel: "reward" }, hidden: true }
+  ];
+  const document = {
+    body: { classList: { toggle() {} } },
+    getElementById: () => ({ addEventListener() {}, textContent: "" }),
+    querySelectorAll: (selector) => selector === "[data-catalog-tab]" ? tabs :
+      selector === "[data-catalog-panel]" ? panels : []
+  };
+  runInNewContext(await readFile(new URL("../admin.js", import.meta.url), "utf8"), {
+    document, window: {}
+  });
+
+  tabs[1].click();
+  assert.equal(panels[0].hidden, true);
+  assert.equal(panels[1].hidden, false);
+  assert.equal(tabs[0].pressed, "false");
+  assert.equal(tabs[1].pressed, "true");
+
+  tabs[0].click();
+  assert.equal(panels[0].hidden, false);
+  assert.equal(panels[1].hidden, true);
+});

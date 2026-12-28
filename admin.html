@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Admin — Billion Tribe</title>
     <link rel="icon" href="billion-journey-logo.jpeg" type="image/jpeg" />
-    <link rel="stylesheet" href="admin.css?v=plan-catalog-20261228" />
+    <link rel="stylesheet" href="admin.css?v=reward-plan-20261228" />
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-    <script defer src="admin.js?v=admin-roles-20261228"></script>
+    <script defer src="admin.js?v=reward-plan-20261228"></script>
   </head>
   <body>
     <header class="admin-header">
@@ -113,10 +113,16 @@
           <section class="console-view catalog-view" data-view="plans" aria-labelledby="catalog-title" hidden>
             <div class="view-label">URUS PLAN</div>
             <h1 class="view-heading" id="catalog-title">Katalog Plan</h1>
-            <p class="catalog-notice" role="status">Katalog plan dan kempen belum disambungkan. Tambah dan muat naik plan belum tersedia.</p>
+            <p class="catalog-notice" role="status">Katalog Plan dan Reward Plan masih dalam pembinaan. Simpan, import, eksport dan templat belum tersedia.</p>
             <div class="catalog-tabs" aria-label="Bahagian katalog">
-              <span class="catalog-tab-active">Katalog Plan</span>
-              <button class="light-button" type="button" disabled title="Kempen plan belum disediakan">Kempen Plan</button>
+              <button class="light-button catalog-tab-active" type="button" data-catalog-tab="catalog" aria-pressed="true" aria-controls="catalog-panel">Katalog Plan</button>
+              <button class="light-button" type="button" data-catalog-tab="reward" aria-pressed="false" aria-controls="reward-panel">Reward Plan</button>
+            </div>
+            <div id="catalog-panel" data-catalog-panel="catalog">
+            <div class="catalog-file-actions" aria-label="Fail Katalog Plan">
+              <button class="light-button" type="button" disabled title="Import belum tersedia">Import Excel/CSV</button>
+              <button class="light-button" type="button" disabled title="Eksport belum tersedia">Eksport</button>
+              <button class="light-button" type="button" disabled title="Templat menunggu contoh jadual tier">Templat</button>
             </div>
             <section class="catalog-panel" aria-labelledby="add-plan-title">
               <h2 id="add-plan-title">TAMBAH PLAN</h2>
@@ -124,7 +130,7 @@
               <fieldset disabled>
                 <div class="catalog-form-grid">
                   <label>Nama plan
-                    <input type="text" placeholder="Contoh: 93. ONE-OFF RBO PLUS atau RAMADHAN KAREEM" />
+                    <input type="text" placeholder="Contoh: 93. ONE-OFF RBO PLUS" />
                   </label>
                   <label>Tarikh buka
                     <input type="date" />
@@ -140,6 +146,7 @@
                 <div class="catalog-tier">
                   <h3>JADUAL TIER</h3>
                   <p>Pilih lajur nombor sebagai modal (amaun RM yang dipadankan).</p>
+                  <p>Contoh lajur: Modal (RM), Imbuhan (RM) dan Total (RM).</p>
                   <div class="catalog-form-grid">
                     <label>Modal<input type="text" placeholder="Nama lajur modal" /></label>
                     <label>Ganjaran tambahan<input type="text" placeholder="Pisahkan dengan koma (pilihan)" /></label>
@@ -161,11 +168,53 @@
               </div>
               <div class="table-wrap">
                 <table class="member-table">
-                  <thead><tr><th>PEMBAYAR</th><th>NAMA PLAN</th><th>KEMPEN</th><th>REKOD</th><th>STATUS</th><th>TINDAKAN</th></tr></thead>
-                  <tbody><tr><td class="no-member-data" colspan="6">Senarai plan dan kempen belum disambungkan.</td></tr></tbody>
+                  <thead><tr><th>PEMBAYAR</th><th>NAMA PLAN</th><th>REWARD PLAN</th><th>REKOD</th><th>STATUS</th><th>TINDAKAN</th></tr></thead>
+                  <tbody><tr><td class="no-member-data" colspan="6">Senarai plan dan reward belum disambungkan.</td></tr></tbody>
                 </table>
               </div>
             </section>
+            </div>
+            <div id="reward-panel" data-catalog-panel="reward" hidden>
+              <div class="catalog-file-actions" aria-label="Fail Reward Plan">
+                <button class="light-button" type="button" disabled title="Import belum tersedia">Import Excel/CSV</button>
+                <button class="light-button" type="button" disabled title="Eksport belum tersedia">Eksport</button>
+                <button class="light-button" type="button" disabled title="Templat menunggu contoh jadual tier">Templat</button>
+              </div>
+              <section class="catalog-panel" aria-labelledby="add-reward-title">
+                <h2 id="add-reward-title">TAMBAH REWARD PLAN</h2>
+                <p>Satu Reward Plan boleh dikaitkan dengan beberapa Katalog Plan selepas modul disediakan.</p>
+                <fieldset disabled>
+                  <div class="catalog-form-grid">
+                    <label>Nama Reward Plan<input type="text" placeholder="Contoh: RAMADHAN KAREEM" /></label>
+                    <label>Tarikh buka<input type="date" /></label>
+                    <label>Tarikh tutup<input type="date" /></label>
+                    <label>Pembayar<select><option>Pilih pembayar</option></select></label>
+                    <label>Katalog Plan<select multiple aria-label="Pilih Katalog Plan"><option>Plan belum tersedia</option></select></label>
+                    <button class="catalog-gold-button" type="button">＋ Tambah Reward Plan</button>
+                  </div>
+                  <div class="catalog-tier">
+                    <h3>JADUAL TIER</h3>
+                    <p>Pilih lajur nombor sebagai modal (amaun RM yang dipadankan).</p>
+                    <p>Contoh lajur: Modal (RM), Imbuhan (RM) dan Total (RM).</p>
+                    <div class="catalog-form-grid">
+                      <label>Modal<input type="text" placeholder="Nama lajur modal" /></label>
+                      <label>Ganjaran tambahan<input type="text" placeholder="Pisahkan dengan koma (pilihan)" /></label>
+                      <button class="light-button" type="button">＋ Lajur</button>
+                      <button class="light-button" type="button">＋ Tier</button>
+                    </div>
+                  </div>
+                </fieldset>
+              </section>
+              <section class="catalog-panel" aria-labelledby="reward-list-title">
+                <h2 id="reward-list-title">SENARAI REWARD PLAN</h2>
+                <div class="table-wrap">
+                  <table class="member-table">
+                    <thead><tr><th>NAMA REWARD PLAN</th><th>KATALOG PLAN</th><th>PEMBAYAR</th><th>STATUS</th><th>TINDAKAN</th></tr></thead>
+                    <tbody><tr><td class="no-member-data" colspan="5">Senarai Reward Plan belum disambungkan.</td></tr></tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
           </section>
           <section class="console-view placeholder-view" data-view="member-access" hidden>
             <div class="view-label">AKSES AHLI</div>
