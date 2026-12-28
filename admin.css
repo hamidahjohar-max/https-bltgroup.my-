@@ -152,17 +152,37 @@ body.is-authenticated #message:not(:empty) { position: fixed; right: 16px; botto
 .plan-filter select { min-width: 150px; height: 38px; padding: 0 12px; border: 1px solid #d5dfeb; border-radius: 8px; color: #142238; background: white; }
 .member-actions { margin: 8px 0 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .member-actions .text-button { border-color: transparent; background: transparent; box-shadow: none; }
-.outline-blue-button { color: #145bea; border-color: #8db4ff; background: #f8fbff; font: 700 12px "Courier New", monospace; letter-spacing: 1px; }
-.purple-button {
-  color: #fff;
-  border: 1px solid #7c3aed;
-  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
-  box-shadow: 0 4px 10px #6d28d933;
+.outline-blue-button {
+  color: #075985;
+  border-color: #7dd3fc;
+  background: linear-gradient(135deg, #ecfeff, #eff6ff);
+  box-shadow: 0 3px 10px #0ea5e933;
   font: 700 12px "Courier New", monospace;
   letter-spacing: 1px;
 }
-.purple-button:hover { background: linear-gradient(135deg, #9f7aea, #7c3aed); }
-.member-actions .primary-button { min-height: 38px; margin: 0; padding: 8px 14px; border-radius: 8px; font: 700 12px "Courier New", monospace; letter-spacing: 1px; }
+.purple-button {
+  color: #fff;
+  border: 1px solid #6366f1;
+  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 48%, #7c3aed 100%);
+  box-shadow: 0 5px 14px #6366f14d;
+  font: 700 12px "Courier New", monospace;
+  letter-spacing: 1px;
+}
+.purple-button:hover {
+  background: linear-gradient(135deg, #38bdf8 0%, #818cf8 48%, #8b5cf6 100%);
+  box-shadow: 0 7px 18px #6366f166;
+}
+.member-actions .primary-button {
+  min-height: 38px;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid #6366f1;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 48%, #7c3aed 100%);
+  box-shadow: 0 5px 14px #6366f14d;
+  font: 700 12px "Courier New", monospace;
+  letter-spacing: 1px;
+}
 .table-wrap { width: 100%; overflow-x: auto; border: 1px solid #d5dfeb; border-radius: 10px; background: white; }
 .member-table { width: 100%; min-width: 850px; border-collapse: collapse; }
 .member-table th { height: 44px; padding: 10px; color: #0b1a31; border-bottom: 1px solid #d5dfeb; text-align: left; font: 700 10px "Courier New", monospace; letter-spacing: 2px; }
