@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="blue" cx="32%" cy="23%" r="82%">
+      <stop stop-color="#b9f4ff"/>
+      <stop offset=".12" stop-color="#43bbff"/>
+      <stop offset=".31" stop-color="#0878dc"/>
+      <stop offset=".66" stop-color="#06409e"/>
+      <stop offset="1" stop-color="#020d2c"/>
+    </radialGradient>
+    <linearGradient id="chrome" x1="0" x2=".85" y1="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".28" stop-color="#69d9ff"/>
+      <stop offset=".55" stop-color="#f0fcff"/>
+      <stop offset=".82" stop-color="#248be7"/>
+      <stop offset="1" stop-color="#d8f8ff"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <circle cx="200" cy="200" r="194" fill="#02091e" stroke="#1575d2" stroke-width="5"/>
+  <circle cx="200" cy="200" r="180" fill="url(#blue)" stroke="#bcefff" stroke-opacity=".85" stroke-width="3"/>
+  <circle cx="200" cy="200" r="165" fill="none" stroke="#52caff" stroke-opacity=".55" stroke-width="2"/>
+  <ellipse cx="200" cy="197" rx="127" ry="137" fill="none" stroke="url(#chrome)" stroke-width="9" opacity=".8" transform="rotate(-24 200 200)"/>
+  <path d="M102 203c17-58 57-96 105-99 43-3 83 21 99 59-28-18-54-18-76-5 39 5 61 34 56 65-5 35-33 59-72 57 34-18 42-41 27-62-12 30-42 45-70 34 28-14 38-31 34-51-20 23-49 30-72 17 31 1 49-13 52-34-22 12-47 12-71-2 30 1 48-10 55-29-24 8-47 4-67-11Z" fill="url(#chrome)" stroke="#e3fbff" stroke-width="3" stroke-linejoin="round" filter="url(#glow)"/>
+  <path d="M83 263c30 17 62 25 95 25h45c35 0 66-9 94-27" fill="none" stroke="#84e7ff" stroke-width="3" opacity=".85"/>
+  <path d="M124 296h152M145 305h110" stroke="url(#chrome)" stroke-width="3" stroke-linecap="round"/>
+  <path d="M324 103v25m-12-12h25" stroke="#efffff" stroke-width="3"/>
+  <circle cx="324" cy="115" r="19" fill="none" stroke="#a8efff" stroke-opacity=".6" stroke-width="2"/>
+  <text x="200" y="324" fill="#f3fbff" text-anchor="middle" font-family="Georgia,serif" font-size="25" font-weight="700" letter-spacing="2">BILLION JOURNEY</text>
+  <text x="200" y="350" fill="#f3fbff" text-anchor="middle" font-family="Georgia,serif" font-size="22" font-weight="700" letter-spacing="8">TRIBE</text>
+</svg>
