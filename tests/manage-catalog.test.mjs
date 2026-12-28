@@ -1,12 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleRequest } from "../supabase/functions/manage-catalog/handler.js";
+import { handleRequest, validateTierConfig } from "../supabase/functions/manage-catalog/handler.js";
 
 const env = {
   SUPABASE_URL: "https://example.supabase.co",
   SUPABASE_SERVICE_ROLE_KEY: "test-service-key",
 };
 const id = "12345678-1234-4234-8234-123456789abc";
+const tierConfig = {
+  columns: [{ id: "amount-1", label: "Modal" }, { id: "amount-2", label: "Tab 1" }],
+  tiers: [{ id: "tier-1", amounts: { "amount-1": "50", "amount-2": "500,000" }, additionalReward: "Hadiah A, Hadiah B" }],
+  modalColumnId: "amount-1",
+};
 const json = (body, status = 200) => Response.json(body, { status });
 const request = (body, token = "user-token") => new Request("https://example.com", {
   method: "POST",
@@ -22,10 +27,12 @@ function mockApi(role = "campaign_admin") {
     if (url.includes("select=role")) return json([{ role }]);
     if (url.includes("/rpc/admin_catalog_ready")) return json(true);
     if (url.includes("/rpc/manage_catalog_record")) return json({ id });
+    if (url.includes("/rpc/manage_catalog_record_with_tiers")) return json({ id });
     if (url.includes("/catalog_payers?")) return json([{ id, name: "Billion" }]);
     if (url.includes("/catalog_plans?")) return json([]);
     if (url.includes("/reward_plans?")) return json([]);
     if (url.includes("/reward_plan_catalog_plans?")) return json([]);
+    if (url.includes("/catalog_tier_configs?")) return json([]);
     return json({});
   };
   return { calls, fetcher };
@@ -60,14 +67,29 @@ test("listing reward plans includes their catalog plan relationships", async () 
   assert.deepEqual((await result.json()).rewardPlans[0].catalog_plan_ids, [id]);
 });
 
-test("saving a reward plan sends its payer, dates and catalog relationships atomically", async () => {
+test("listing catalog plans includes saved tier configuration", async () => {
+  const api = mockApi();
+  const fetcher = async (url, options) => {
+    if (url.includes("/catalog_plans?")) return json([{ id, payer_id: id, name: "Plan", starts_on: null, ends_on: null }]);
+    if (url.includes("entity=eq.catalog_plan")) return json([{
+      record_id: id, tier_columns: tierConfig.columns, tiers: tierConfig.tiers,
+      modal_column_id: tierConfig.modalColumnId,
+    }]);
+    return api.fetcher(url, options);
+  };
+  const result = await handleRequest(request({ action: "list" }), env, fetcher);
+  assert.equal(result.status, 200);
+  assert.deepEqual((await result.json()).catalogPlans[0].tier_config, tierConfig);
+});
+
+test("saving a reward plan sends its tier table and catalog relationships atomically", async () => {
   const api = mockApi();
   const result = await handleRequest(request({
     action: "save-reward-plan", name: "Ramadan", payerId: id,
-    startsOn: "2026-01-01", endsOn: "2026-01-31", catalogPlanIds: [id],
+    startsOn: "2026-01-01", endsOn: "2026-01-31", catalogPlanIds: [id], tierConfig,
   }), env, api.fetcher);
   assert.equal(result.status, 200);
-  const mutation = api.calls.find((call) => call.url.includes("/rpc/manage_catalog_record"));
+  const mutation = api.calls.find((call) => call.url.includes("/rpc/manage_catalog_record_with_tiers"));
   assert.deepEqual(JSON.parse(mutation.options.body), {
     p_action: "save-reward-plan",
     p_payload: {
@@ -75,7 +97,24 @@ test("saving a reward plan sends its payer, dates and catalog relationships atom
       endsOn: "2026-01-31", catalogPlanIds: [id],
     },
     p_actor_id: id,
+    p_tier_config: {
+      columns: tierConfig.columns, tiers: [{ ...tierConfig.tiers[0], amounts: { "amount-1": "50", "amount-2": "500,000" } }],
+      modalColumnId: "amount-1",
+    },
   });
+});
+
+test("tier tables require unique columns, valid amounts and a positive selected modal", () => {
+  assert.ok(validateTierConfig(tierConfig));
+  assert.equal(validateTierConfig({
+    ...tierConfig, columns: [tierConfig.columns[0], { ...tierConfig.columns[0] }],
+  }), null);
+  assert.equal(validateTierConfig({
+    ...tierConfig, tiers: [{ ...tierConfig.tiers[0], amounts: { "amount-1": "", "amount-2": "500" } }],
+  }), null);
+  assert.equal(validateTierConfig({
+    ...tierConfig, tiers: [{ ...tierConfig.tiers[0], amounts: { "amount-1": "0", "amount-2": "500" } }],
+  }), null);
 });
 
 test("invalid dates and duplicate reward plan links are rejected before database access", async () => {
@@ -89,11 +128,20 @@ test("invalid dates and duplicate reward plan links are rejected before database
 
   const duplicateApi = mockApi();
   const duplicate = await handleRequest(request({
-    action: "save-reward-plan", name: "Reward", payerId: id,
+    action: "save-reward-plan", name: "Reward", payerId: id, tierConfig,
     catalogPlanIds: [id, id],
   }), env, duplicateApi.fetcher);
   assert.equal(duplicate.status, 400);
   assert.equal(duplicateApi.calls.some((call) => call.url.includes("/rpc/manage_catalog_record")), false);
+});
+
+test("plan saves cannot skip the tier configuration", async () => {
+  const api = mockApi();
+  const result = await handleRequest(request({
+    action: "save-catalog-plan", name: "Plan", payerId: id,
+  }), env, api.fetcher);
+  assert.equal(result.status, 400);
+  assert.equal(api.calls.some((call) => call.url.includes("/rpc/manage_catalog_record")), false);
 });
 
 test("catalog updates fail closed until the migration is ready", async () => {

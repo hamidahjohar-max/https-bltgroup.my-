@@ -5,7 +5,9 @@ const cors = {
 };
 const catalogRoles = ["master_admin", "super_admin", "campaign_admin"];
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const tierId = /^[a-zA-Z0-9_-]{1,60}$/;
 const date = /^\d{4}-\d{2}-\d{2}$/;
+const money = /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/;
 
 function reply(status, body) {
   return new Response(JSON.stringify(body), {
@@ -22,6 +24,47 @@ function validDate(value) {
 
 async function responseJson(response) {
   try { return await response.json(); } catch { return null; }
+}
+
+export function validateTierConfig(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      !Array.isArray(value.columns) || value.columns.length < 1 || value.columns.length > 8 ||
+      !Array.isArray(value.tiers) || value.tiers.length < 1 || value.tiers.length > 50 ||
+      typeof value.modalColumnId !== "string") return null;
+
+  const columnIds = new Set();
+  const columnNames = new Set();
+  const columns = [];
+  for (const column of value.columns) {
+    if (!column || typeof column !== "object" || !tierId.test(column.id || "") ||
+        typeof column.label !== "string" || !column.label.trim() || column.label.trim().length > 50 ||
+        columnIds.has(column.id) || columnNames.has(column.label.trim().toLocaleLowerCase())) return null;
+    columnIds.add(column.id);
+    columnNames.add(column.label.trim().toLocaleLowerCase());
+    columns.push({ id: column.id, label: column.label.trim() });
+  }
+  if (!columnIds.has(value.modalColumnId)) return null;
+
+  const rowIds = new Set();
+  const tiers = [];
+  for (const tier of value.tiers) {
+    if (!tier || typeof tier !== "object" || !tierId.test(tier.id || "") || rowIds.has(tier.id) ||
+        !tier.amounts || typeof tier.amounts !== "object" || Array.isArray(tier.amounts) ||
+        typeof (tier.additionalReward ?? "") !== "string" || (tier.additionalReward ?? "").length > 500) return null;
+    const amountIds = Object.keys(tier.amounts);
+    if (amountIds.length !== columnIds.size || amountIds.some((id) => !columnIds.has(id))) return null;
+    const amounts = {};
+    for (const id of columnIds) {
+      const amount = tier.amounts[id];
+      if (typeof amount !== "string" || amount.length > 24 || !money.test(amount)) return null;
+      amounts[id] = amount;
+    }
+    const [ringgit, sen = ""] = amounts[value.modalColumnId].split(".");
+    if (BigInt(ringgit) * 100n + BigInt(sen.padEnd(2, "0")) <= 0n) return null;
+    rowIds.add(tier.id);
+    tiers.push({ id: tier.id, amounts, additionalReward: tier.additionalReward ?? "" });
+  }
+  return { columns, tiers, modalColumnId: value.modalColumnId };
 }
 
 export async function handleRequest(request, env, fetcher = fetch) {
@@ -70,21 +113,29 @@ export async function handleRequest(request, env, fetcher = fetch) {
     if (body.action === "capabilities") return reply(200, { catalog: true });
 
     if (body.action === "list") {
-      const [payersResponse, plansResponse, rewardsResponse, linksResponse] = await Promise.all([
+      const [payersResponse, plansResponse, rewardsResponse, linksResponse, planTiersResponse, rewardTiersResponse] = await Promise.all([
         fetcher(`${url}/rest/v1/catalog_payers?select=id,name&order=name.asc`, { headers: apiHeaders }),
         fetcher(`${url}/rest/v1/catalog_plans?select=id,payer_id,name,starts_on,ends_on&order=name.asc`, { headers: apiHeaders }),
         fetcher(`${url}/rest/v1/reward_plans?select=id,payer_id,name,starts_on,ends_on&order=name.asc`, { headers: apiHeaders }),
         fetcher(`${url}/rest/v1/reward_plan_catalog_plans?select=reward_plan_id,catalog_plan_id`, { headers: apiHeaders }),
+        fetcher(`${url}/rest/v1/catalog_tier_configs?select=record_id,tier_columns,tiers,modal_column_id&entity=eq.catalog_plan`, { headers: apiHeaders }),
+        fetcher(`${url}/rest/v1/catalog_tier_configs?select=record_id,tier_columns,tiers,modal_column_id&entity=eq.reward_plan`, { headers: apiHeaders }),
       ]);
-      if (![payersResponse, plansResponse, rewardsResponse, linksResponse].every((response) => response.ok)) {
+      if (![payersResponse, plansResponse, rewardsResponse, linksResponse, planTiersResponse, rewardTiersResponse].every((response) => response.ok)) {
         return reply(500, { error: "Data katalog tidak dapat dimuatkan." });
       }
-      const [payers, plans, rewards, links] = await Promise.all(
-        [payersResponse, plansResponse, rewardsResponse, linksResponse].map(responseJson),
+      const [payers, plans, rewards, links, planTiers, rewardTiers] = await Promise.all(
+        [payersResponse, plansResponse, rewardsResponse, linksResponse, planTiersResponse, rewardTiersResponse].map(responseJson),
       );
-      if (![payers, plans, rewards, links].every(Array.isArray)) {
-        return reply(500, { error: "Data katalog tidak dapat dibaca." });
+      if (![payers, plans, rewards, links, planTiers, rewardTiers].every(Array.isArray)) {
+        return reply(500, { error: "Data katalog dan jadual tier tidak dapat dibaca." });
       }
+      const planTierMap = new Map(planTiers.map((config) => [config.record_id, {
+        columns: config.tier_columns, tiers: config.tiers, modalColumnId: config.modal_column_id,
+      }]));
+      const rewardTierMap = new Map(rewardTiers.map((config) => [config.record_id, {
+        columns: config.tier_columns, tiers: config.tiers, modalColumnId: config.modal_column_id,
+      }]));
       const planIdsByReward = new Map();
       for (const link of links) {
         const ids = planIdsByReward.get(link.reward_plan_id) || [];
@@ -93,9 +144,12 @@ export async function handleRequest(request, env, fetcher = fetch) {
       }
       return reply(200, {
         payers,
-        catalogPlans: plans,
+        catalogPlans: plans.map((plan) => ({
+          ...plan, tier_config: planTierMap.get(plan.id) || null,
+        })),
         rewardPlans: rewards.map((reward) => ({
           ...reward, catalog_plan_ids: planIdsByReward.get(reward.id) || [],
+          tier_config: rewardTierMap.get(reward.id) || null,
         })),
       });
     }
@@ -109,6 +163,14 @@ export async function handleRequest(request, env, fetcher = fetch) {
     if (!acceptedFields) return reply(400, { error: "Tindakan tidak dikenali." });
     const payload = {};
     for (const field of acceptedFields) payload[field] = body[field];
+    if (body.tierConfig !== undefined) {
+      const config = validateTierConfig(body.tierConfig);
+      if (!config) return reply(400, { error: "Jadual tier tidak sah. Semak lajur, modal dan semua amaun." });
+      payload.tierConfig = config;
+    }
+    if (["save-catalog-plan", "save-reward-plan"].includes(body.action) && !payload.tierConfig) {
+      return reply(400, { error: "Jadual tier wajib diisi sebelum plan disimpan." });
+    }
     if (body.id !== undefined) payload.id = body.id;
     if (typeof payload.name !== "string" || !payload.name.trim() ||
         payload.name.trim().length > (body.action === "save-payer" ? 100 : 150)) {
@@ -133,10 +195,15 @@ export async function handleRequest(request, env, fetcher = fetch) {
       return reply(400, { error: "ID rekod tidak sah." });
     }
 
-    const mutation = await fetcher(`${url}/rest/v1/rpc/manage_catalog_record`, {
+    const hasTierConfig = payload.tierConfig !== undefined;
+    const recordPayload = { ...payload };
+    delete recordPayload.tierConfig;
+    const mutation = await fetcher(`${url}/rest/v1/rpc/${hasTierConfig ? "manage_catalog_record_with_tiers" : "manage_catalog_record"}`, {
       method: "POST",
       headers: { ...apiHeaders, "Content-Type": "application/json" },
-      body: JSON.stringify({ p_action: body.action, p_payload: payload, p_actor_id: user.id }),
+      body: JSON.stringify(hasTierConfig
+        ? { p_action: body.action, p_payload: recordPayload, p_actor_id: user.id, p_tier_config: payload.tierConfig }
+        : { p_action: body.action, p_payload: recordPayload, p_actor_id: user.id }),
     });
     if (!mutation.ok) {
       const detail = await responseJson(mutation);

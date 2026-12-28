@@ -28,7 +28,10 @@ Halaman admin boleh dibuka di `/admin.html`.
    Selepas migrasi katalog, migrasi
    `supabase/migrations/20261228030000_vvip_catalog_plans.sql` menambah plan `TA`,
    `TS`, `TJ`, `LBO` dan `TZ` di bawah pembayar `VVIP`.
-5. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
+5. Untuk menyimpan jadual tier, jalankan
+   `supabase/migrations/20261228040000_catalog_tier_builder.sql`. Ia menyediakan
+   jadual tier untuk Katalog Plan dan Reward Plan.
+6. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
    `manage-admins`, dan deploy `manage-catalog`. Pastikan function boleh membaca
    nilai persekitaran Supabase yang sedia ada. Hanya selepas itu terbitkan
    perubahan frontend. Jika frontend diterbitkan dahulu, pengurusan katalog
@@ -52,8 +55,8 @@ katalog melalui Edge Function; akses terus daripada klien disekat oleh RLS.
 Setiap perubahan katalog direkodkan dalam `admin_catalog_audit`. Katalog plan
 dipautkan kepada tepat satu pembayar, manakala Reward Plan boleh memautkan
 beberapa Katalog Plan daripada pembayar yang sama. Rekod katalog belum boleh
-dipadam. Pratonton tier hanya mengira Tab 1, Tab 2 dan Tab 3 jika dipilih; nilai
-modal dan tab tidak disimpan.
+dipadam. Jadual tier menyimpan lajur amaun, baris tier, satu lajur modal yang
+dipilih dan ganjaran tambahan pilihan.
 
 Jadual ahli, pembelian, kempen, penyata bank dan penguatkuasaan akses pada data
 tersebut belum dibina. Jangan masukkan data ahli sebenar sehingga RLS, kebenaran
