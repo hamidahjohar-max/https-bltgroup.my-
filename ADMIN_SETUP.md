@@ -55,8 +55,9 @@ katalog melalui Edge Function; akses terus daripada klien disekat oleh RLS.
 Setiap perubahan katalog direkodkan dalam `admin_catalog_audit`. Katalog plan
 dipautkan kepada tepat satu pembayar, manakala Reward Plan boleh memautkan
 beberapa Katalog Plan daripada pembayar yang sama. Rekod katalog belum boleh
-dipadam. Jadual tier menyimpan lajur amaun, baris tier, satu lajur modal yang
-dipilih dan ganjaran tambahan pilihan.
+dipadam. Jadual tier menyimpan lajur amaun, baris tier dan satu lajur modal yang
+dipilih. Ganjaran tambahan yang disimpan sebelum ini dikekalkan, tetapi tidak
+dipaparkan atau boleh diedit dalam jadual.
 
 Jadual ahli, pembelian, kempen, penyata bank dan penguatkuasaan akses pada data
 tersebut belum dibina. Jangan masukkan data ahli sebenar sehingga RLS, kebenaran

@@ -238,14 +238,6 @@ if (!window.supabase) {
         }
         columnsHead.append(heading);
       }
-      const rewardHeading = document.createElement("th");
-      rewardHeading.scope = "col";
-      rewardHeading.textContent = "GANJARAN TAMBAHAN";
-      const rewardHint = document.createElement("small");
-      rewardHint.textContent = "Pisah dengan koma (pilihan)";
-      rewardHeading.append(document.createElement("br"), rewardHint);
-      columnsHead.append(rewardHeading);
-
       const rowsBody = builder.querySelector("[data-tier-rows]");
       rowsBody.replaceChildren();
       config.tiers.forEach((tier, index) => {
@@ -276,16 +268,6 @@ if (!window.supabase) {
           cell.append(amount);
           row.append(cell);
         }
-        const rewardCell = document.createElement("td");
-        const reward = document.createElement("input");
-        reward.type = "text";
-        reward.maxLength = 500;
-        reward.placeholder = "Contoh: Hadiah A, Hadiah B";
-        reward.value = tier.additionalReward;
-        reward.setAttribute("aria-label", `Ganjaran tambahan Tier ${index + 1}, pilihan`);
-        reward.dataset.tierReward = "";
-        rewardCell.append(reward);
-        row.append(rewardCell);
         rowsBody.append(row);
       });
     }
@@ -304,7 +286,7 @@ if (!window.supabase) {
         return {
           id: tierBuilders.get(entity).tiers[index]?.id || makeId(),
           amounts,
-          additionalReward: row.querySelector("[data-tier-reward]").value.trim(),
+          additionalReward: tierBuilders.get(entity).tiers[index]?.additionalReward || "",
         };
       });
       const config = { columns, tiers: rows, modalColumnId };
