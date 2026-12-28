@@ -106,6 +106,12 @@ test("saving a reward plan sends its tier table and catalog relationships atomic
 
 test("tier tables require unique columns, valid amounts and a positive selected modal", () => {
   assert.ok(validateTierConfig(tierConfig));
+  assert.ok(validateTierConfig({
+    ...tierConfig, tiers: [{ ...tierConfig.tiers[0], amounts: { "amount-1": "1,000.50", "amount-2": "500" } }],
+  }));
+  assert.equal(validateTierConfig({
+    ...tierConfig, tiers: [{ ...tierConfig.tiers[0], amounts: { "amount-1": "0,000.00", "amount-2": "500" } }],
+  }), null);
   assert.equal(validateTierConfig({
     ...tierConfig, columns: [tierConfig.columns[0], { ...tierConfig.columns[0] }],
   }), null);

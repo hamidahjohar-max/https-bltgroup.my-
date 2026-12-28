@@ -59,7 +59,7 @@ export function validateTierConfig(value) {
       if (typeof amount !== "string" || amount.length > 24 || !money.test(amount)) return null;
       amounts[id] = amount;
     }
-    const [ringgit, sen = ""] = amounts[value.modalColumnId].split(".");
+    const [ringgit, sen = ""] = amounts[value.modalColumnId].replaceAll(",", "").split(".");
     if (BigInt(ringgit) * 100n + BigInt(sen.padEnd(2, "0")) <= 0n) return null;
     rowIds.add(tier.id);
     tiers.push({ id: tier.id, amounts, additionalReward: tier.additionalReward ?? "" });
