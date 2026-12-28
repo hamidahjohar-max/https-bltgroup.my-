@@ -97,6 +97,8 @@ document.querySelectorAll("[data-tier-calculator]").forEach((calculator) => {
 
 $("review-member-plans").addEventListener("click", () => {
   showConsoleTab("plans");
+  const catalogTab = document.querySelector('[data-catalog-tab="catalog"]');
+  if (catalogTab) catalogTab.click();
 });
 
 if (!window.supabase) {
