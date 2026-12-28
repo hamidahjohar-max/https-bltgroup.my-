@@ -152,6 +152,11 @@ body.is-authenticated #message:not(:empty) { position: fixed; right: 16px; botto
 .plan-filter select { min-width: 150px; height: 38px; padding: 0 12px; border: 1px solid #d5dfeb; border-radius: 8px; color: #142238; background: white; }
 .member-actions { margin: 8px 0 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .member-actions .text-button { border-color: transparent; background: transparent; box-shadow: none; }
+.member-actions .orange-button:disabled,
+.member-actions .green-button:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+}
 .outline-blue-button {
   color: #075985;
   border-color: #7dd3fc;
