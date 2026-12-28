@@ -53,8 +53,8 @@ Role `admin` ialah peranan lama, bukan pelantikan automatik kepada peranan bahar
 pembayar tersedia. Hanya master admin, super admin dan admin khas boleh mengurus
 katalog melalui Edge Function; akses terus daripada klien disekat oleh RLS.
 Setiap perubahan katalog direkodkan dalam `admin_catalog_audit`. Katalog plan
-dipautkan kepada tepat satu pembayar, manakala Reward Plan boleh memautkan
-beberapa Katalog Plan daripada pembayar yang sama. Rekod katalog belum boleh
+dipautkan kepada tepat satu pembayar, manakala Reward Plan mesti memautkan
+sekurang-kurangnya satu Katalog Plan daripada pembayar yang sama. Rekod katalog belum boleh
 dipadam. Jadual tier menyimpan lajur amaun, baris tier dan satu lajur modal yang
 dipilih. Ganjaran tambahan yang disimpan sebelum ini dikekalkan, tetapi tidak
 dipaparkan atau boleh diedit dalam jadual.

@@ -8,9 +8,9 @@
     <meta http-equiv="Expires" content="0" />
     <title>Admin — Billion Tribe</title>
     <link rel="icon" href="billion-journey-logo.jpeg" type="image/jpeg" />
-    <link rel="stylesheet" href="admin.css?v=admin-tier-no-reward-20261228" />
+    <link rel="stylesheet" href="admin.css?v=admin-reward-plan-link-20261228" />
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-    <script defer src="admin.js?v=admin-tier-no-reward-20261228"></script>
+    <script defer src="admin.js?v=admin-reward-plan-link-20261228"></script>
   </head>
   <body>
     <header class="admin-header">
@@ -251,7 +251,7 @@
               </div>
               <section class="catalog-panel" aria-labelledby="add-reward-title">
                 <h2 id="add-reward-title">TAMBAH REWARD PLAN</h2>
-                <p>Satu Reward Plan boleh dikaitkan dengan beberapa Katalog Plan daripada pembayar yang sama.</p>
+                <p>Setiap Reward Plan wajib dikaitkan dengan sekurang-kurangnya satu Katalog Plan daripada pembayar yang sama. Untuk memilih beberapa plan, tahan Ctrl (atau Command pada Mac) semasa memilih.</p>
                   <form id="reward-plan-form">
                     <input id="reward-plan-id" type="hidden" />
                   <div class="catalog-form-grid">
@@ -259,7 +259,7 @@
                       <label>Tarikh buka<input id="reward-plan-start" type="date" /></label>
                       <label>Tarikh tutup<input id="reward-plan-end" type="date" /></label>
                       <label>Pembayar<select id="reward-plan-payer" required><option value="">Pilih pembayar</option></select></label>
-                      <label>Katalog Plan<select id="reward-plan-catalogs" multiple aria-label="Pilih Katalog Plan"></select></label>
+                      <label>Katalog Plan (wajib)<select id="reward-plan-catalogs" multiple required aria-label="Pilih Katalog Plan"></select></label>
                       <button id="reward-plan-submit" class="catalog-gold-button" type="submit">＋ Tambah Reward Plan</button>
                       <button id="reward-plan-cancel" class="light-button" type="button" hidden>Batal</button>
                   </div>
