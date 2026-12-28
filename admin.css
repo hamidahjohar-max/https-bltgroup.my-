@@ -473,6 +473,28 @@ body.is-authenticated {
 .catalog-panel input::placeholder { color: #b7c9dc; opacity: 1; }
 .catalog-panel :disabled { cursor: not-allowed; }
 .catalog-panel button:disabled { opacity: .6; }
+.catalog-panel [hidden] { display: none; }
+.catalog-record-list { display: grid; gap: 8px; padding: 0; margin: 14px 0 0; list-style: none; }
+.catalog-record-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #2e5b87;
+  border-radius: 8px;
+  color: #eef5ff;
+}
+.payer-plan-count {
+  padding: 3px 8px;
+  border: 1px solid #587a9b;
+  border-radius: 999px;
+  color: #bfd0e3;
+  font-size: 13px;
+}
+.catalog-panel .catalog-gold-button,
+.catalog-panel .light-button { min-height: 42px; }
 .catalog-tier { margin-top: 18px; padding-top: 16px; border-top: 1px solid #2e5b87; }
 .catalog-tier h3 { margin: 0 0 6px; color: #ffce5c; font-size: 14px; letter-spacing: 1px; }
 .catalog-tier .tier-toggle { display: flex; align-items: center; gap: 8px; margin: 14px 0; }

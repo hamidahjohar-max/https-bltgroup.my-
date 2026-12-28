@@ -19,11 +19,22 @@ Halaman admin boleh dibuka di `/admin.html`.
    Migrasi berhenti jika tidak ada tepat satu master admin atau terdapat peranan
    sedia ada yang tidak dijangka. Ia mengekalkan akaun `admin` lama supaya master
    boleh menetapkan peranan setiap akaun secara manual.
-4. Selepas migrasi, deploy semula **kedua-dua** fail `index.ts` dan `handler.js`
-   bagi Edge Function `manage-admins`. Pastikan function boleh membaca nilai
-   persekitaran yang sedia ada. Hanya selepas itu terbitkan perubahan frontend.
-   Jika frontend diterbitkan dahulu, pengurusan peranan dan jemputan dinyahaktifkan
-   sehingga database dan function dikemas kini. Log masuk master kekal tersedia.
+4. Selepas migrasi peranan, jalankan
+   `supabase/migrations/20261228020000_admin_catalog.sql` dalam SQL Editor. Migrasi
+   ini menyediakan senarai pembayar, Katalog Plan, Reward Plan, pautan plan dan
+   rekod audit perubahan. Senarai pembayar bermula dengan `RBO / TA`, `VVIP`,
+   `RBO` dan `BILLION`; bilangan plan dipaparkan berdasarkan rekod yang telah
+   diimport atau dicipta.
+   Selepas migrasi katalog, migrasi
+   `supabase/migrations/20261228030000_vvip_catalog_plans.sql` menambah plan `TA`,
+   `TS`, `TJ`, `LBO` dan `TZ` di bawah pembayar `VVIP`.
+5. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
+   `manage-admins`, dan deploy `manage-catalog`. Pastikan function boleh membaca
+   nilai persekitaran Supabase yang sedia ada. Hanya selepas itu terbitkan
+   perubahan frontend. Jika frontend diterbitkan dahulu, pengurusan katalog
+   dinyahaktifkan oleh function sehingga migrasi dan deploy selesai.
+   Pengurusan peranan dan jemputan juga kekal dinyahaktifkan sehingga database dan
+   function `manage-admins` dikemas kini. Log masuk master kekal tersedia.
 
 Polisi ini membolehkan pengguna yang telah log masuk membaca rekod sendiri sahaja.
 Tiada pengguna boleh menukar peranan melalui klien. Pengurusan admin dilakukan
@@ -35,10 +46,18 @@ Had peranan dikuatkuasakan dalam database: satu `master_admin`, empat
 admin lain melalui function; akaun master tidak boleh diubah atau dibuang di situ.
 Role `admin` ialah peranan lama, bukan pelantikan automatik kepada peranan baharu.
 
-**Skop semasa:** ini hanya menyediakan peranan akaun dan hadnya. Jadual ahli,
-pembelian, kempen, penyata bank dan penguatkuasaan akses pada data tersebut belum
-dibina. Jangan masukkan data ahli sebenar sehingga RLS, kebenaran terperinci dan
-audit bagi modul berkenaan telah dibina dan diuji di pelayan.
+**Skop semasa:** pengurusan akaun admin serta Katalog Plan, Reward Plan dan
+pembayar tersedia. Hanya master admin, super admin dan admin khas boleh mengurus
+katalog melalui Edge Function; akses terus daripada klien disekat oleh RLS.
+Setiap perubahan katalog direkodkan dalam `admin_catalog_audit`. Katalog plan
+dipautkan kepada tepat satu pembayar, manakala Reward Plan boleh memautkan
+beberapa Katalog Plan daripada pembayar yang sama. Rekod katalog belum boleh
+dipadam. Pratonton tier hanya mengira Tab 1, Tab 2 dan Tab 3 jika dipilih; nilai
+modal dan tab tidak disimpan.
+
+Jadual ahli, pembelian, kempen, penyata bank dan penguatkuasaan akses pada data
+tersebut belum dibina. Jangan masukkan data ahli sebenar sehingga RLS, kebenaran
+terperinci dan audit bagi modul berkenaan telah dibina dan diuji di pelayan.
 
 Apabila modul data dibina, keperluan yang telah dipersetujui ialah:
 
@@ -86,4 +105,6 @@ jemputan emel mungkin telah dihantar tetapi akses ditolak oleh had database.
 Semak akaun dalam Authentication dan uruskan pemulihan secara manual; jangan
 anggap e-mel jemputan bermaksud akses berjaya diberikan.
 Membuang akses admin tidak memadam akaun Auth dan tidak mengubah master admin.
-Pengurusan ahli dan pendaftaran belum dibina.
+Pengurusan ahli, pembelian dan pendaftaran belum dibina. Sebelum deploy katalog,
+pastikan kedua-dua migrasi peranan dan migrasi katalog digunakan mengikut turutan,
+dan function `manage-catalog` telah dideploy.
