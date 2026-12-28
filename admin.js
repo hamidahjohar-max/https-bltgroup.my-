@@ -129,44 +129,6 @@ document.querySelectorAll("[data-catalog-tab]").forEach((tab) => {
   });
 });
 
-function calculateTierTotal(values) {
-  if (values.length < 2 || values.length > 3 || values.some((value) => !value.trim())) {
-    return { total: "—", status: "Sila isi semua tab yang digunakan." };
-  }
-  let totalSen = 0n;
-  for (const value of values) {
-    const text = value.trim();
-    if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(text)) {
-      return { total: "—", status: "Masukkan amaun RM yang sah, contohnya 500,000.50." };
-    }
-    const [ringgit, sen = ""] = text.replaceAll(",", "").split(".");
-    totalSen += BigInt(ringgit) * 100n + BigInt(sen.padEnd(2, "0"));
-  }
-  const ringgit = (totalSen / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  const sen = (totalSen % 100n).toString().padStart(2, "0");
-  return { total: `${ringgit}.${sen}`, status: "" };
-}
-
-document.querySelectorAll("[data-tier-calculator]").forEach((calculator) => {
-  const values = [...calculator.querySelectorAll("[data-tier-value]")];
-  const third = calculator.querySelector("[data-tier-third]");
-  const thirdWrapper = calculator.querySelector("[data-tier-third-wrapper]");
-  const toggle = calculator.querySelector("[data-tier-toggle]");
-  const output = calculator.querySelector("[data-tier-output]");
-  const status = calculator.querySelector("[data-tier-status]");
-  const update = () => {
-    third.disabled = !toggle.checked;
-    thirdWrapper.hidden = !toggle.checked;
-    const activeValues = toggle.checked ? [...values, third] : values;
-    const result = calculateTierTotal(activeValues.map((input) => input.value));
-    output.textContent = result.total;
-    status.textContent = result.status;
-  };
-  [...values, third].forEach((input) => input.addEventListener("input", update));
-  toggle.addEventListener("change", update);
-  update();
-});
-
 if (!window.supabase) {
   message("Pustaka log masuk tidak dapat dimuatkan. Semak sambungan internet dan muat semula.");
 } else {
@@ -213,9 +175,142 @@ if (!window.supabase) {
     let payers = [];
     let plans = [];
     let rewards = [];
+    const tierBuilders = new Map();
     const payerForm = $("payer-form");
     const planForm = $("catalog-plan-form");
     const rewardForm = $("reward-plan-form");
+    const makeId = () => window.crypto?.randomUUID?.() ||
+      `tier-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const defaultTierConfig = () => {
+      const columnId = makeId();
+      return {
+        columns: [{ id: columnId, label: "Modal" }],
+        tiers: [{ id: makeId(), amounts: { [columnId]: "" }, additionalReward: "" }],
+        modalColumnId: columnId,
+      };
+    };
+    function renderTierBuilder(entity, value = defaultTierConfig()) {
+      const builder = document.querySelector(`[data-tier-builder="${entity}"]`);
+      const config = {
+        columns: value.columns.map((column) => ({ id: column.id, label: column.label })),
+        tiers: value.tiers.map((tier) => ({
+          id: tier.id,
+          amounts: { ...tier.amounts },
+          additionalReward: tier.additionalReward || "",
+        })),
+        modalColumnId: value.modalColumnId,
+      };
+      tierBuilders.set(entity, config);
+      const columnsHead = builder.querySelector("[data-tier-columns]");
+      columnsHead.replaceChildren();
+      const corner = document.createElement("th");
+      corner.scope = "col";
+      corner.textContent = "TIER";
+      columnsHead.append(corner);
+      for (const column of config.columns) {
+        const heading = document.createElement("th");
+        heading.scope = "col";
+        const labelInput = document.createElement("input");
+        labelInput.type = "text";
+        labelInput.maxLength = 50;
+        labelInput.required = true;
+        labelInput.value = column.label;
+        labelInput.setAttribute("aria-label", "Nama lajur nombor");
+        labelInput.dataset.tierColumnLabel = column.id;
+        const modalLabel = document.createElement("label");
+        modalLabel.className = "tier-modal-choice";
+        const modalRadio = document.createElement("input");
+        modalRadio.type = "radio";
+        modalRadio.name = `${entity}-modal-column`;
+        modalRadio.value = column.id;
+        modalRadio.checked = config.modalColumnId === column.id;
+        modalRadio.setAttribute("aria-label", `Pilih ${column.label} sebagai modal`);
+        modalRadio.dataset.modalColumn = "";
+        modalLabel.append(modalRadio, document.createTextNode(" MODAL"));
+        heading.append(labelInput, modalLabel);
+        if (config.columns.length > 1) {
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "tier-remove-button";
+          remove.textContent = "Buang lajur";
+          remove.dataset.removeTierColumn = column.id;
+          heading.append(remove);
+        }
+        columnsHead.append(heading);
+      }
+      const rewardHeading = document.createElement("th");
+      rewardHeading.scope = "col";
+      rewardHeading.textContent = "GANJARAN TAMBAHAN";
+      const rewardHint = document.createElement("small");
+      rewardHint.textContent = "Pisah dengan koma (pilihan)";
+      rewardHeading.append(document.createElement("br"), rewardHint);
+      columnsHead.append(rewardHeading);
+
+      const rowsBody = builder.querySelector("[data-tier-rows]");
+      rowsBody.replaceChildren();
+      config.tiers.forEach((tier, index) => {
+        const row = document.createElement("tr");
+        const rowHeader = document.createElement("th");
+        rowHeader.scope = "row";
+        rowHeader.textContent = `Tier ${index + 1}`;
+        if (config.tiers.length > 1) {
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "tier-remove-button";
+          remove.textContent = "Buang";
+          remove.dataset.removeTierRow = tier.id;
+          rowHeader.append(document.createElement("br"), remove);
+        }
+        row.append(rowHeader);
+        for (const column of config.columns) {
+          const cell = document.createElement("td");
+          const amount = document.createElement("input");
+          amount.type = "text";
+          amount.inputMode = "decimal";
+          amount.maxLength = 24;
+          amount.placeholder = "Contoh: 500,000";
+          amount.value = tier.amounts[column.id] || "";
+          amount.required = true;
+          amount.dataset.tierAmount = column.id;
+          amount.setAttribute("aria-label", `Tier ${index + 1}, ${column.label} (RM)`);
+          cell.append(amount);
+          row.append(cell);
+        }
+        const rewardCell = document.createElement("td");
+        const reward = document.createElement("input");
+        reward.type = "text";
+        reward.maxLength = 500;
+        reward.placeholder = "Contoh: Hadiah A, Hadiah B";
+        reward.value = tier.additionalReward;
+        reward.setAttribute("aria-label", `Ganjaran tambahan Tier ${index + 1}, pilihan`);
+        reward.dataset.tierReward = "";
+        rewardCell.append(reward);
+        row.append(rewardCell);
+        rowsBody.append(row);
+      });
+    }
+    function readTierBuilder(entity) {
+      const builder = document.querySelector(`[data-tier-builder="${entity}"]`);
+      const columns = [...builder.querySelectorAll("[data-tier-column-label]")].map((input) => ({
+        id: input.dataset.tierColumnLabel,
+        label: input.value.trim(),
+      }));
+      const modalColumnId = builder.querySelector("[data-modal-column]:checked")?.value;
+      const rows = [...builder.querySelectorAll("[data-tier-rows] tr")].map((row, index) => {
+        const amounts = {};
+        row.querySelectorAll("[data-tier-amount]").forEach((input) => {
+          amounts[input.dataset.tierAmount] = input.value.trim();
+        });
+        return {
+          id: tierBuilders.get(entity).tiers[index]?.id || makeId(),
+          amounts,
+          additionalReward: row.querySelector("[data-tier-reward]").value.trim(),
+        };
+      });
+      const config = { columns, tiers: rows, modalColumnId };
+      tierBuilders.set(entity, config);
+      return config;
+    }
     const cancel = (kind) => {
       const config = {
         payer: { form: payerForm, id: "payer-id", submit: "payer-submit", cancel: "payer-cancel", label: "＋ Tambah Pembayar" },
@@ -226,7 +321,11 @@ if (!window.supabase) {
       $(config.id).value = "";
       $(config.submit).textContent = config.label;
       $(config.cancel).hidden = true;
-      if (kind === "reward") updateRewardPlanOptions();
+      if (kind === "plan") renderTierBuilder("catalog-plan");
+      if (kind === "reward") {
+        updateRewardPlanOptions();
+        renderTierBuilder("reward-plan");
+      }
     };
     const addCell = (row, value) => {
       const cell = document.createElement("td");
@@ -336,6 +435,7 @@ if (!window.supabase) {
           $("catalog-plan-start").value = plan.starts_on || "";
           $("catalog-plan-end").value = plan.ends_on || "";
           $("catalog-plan-payer").value = plan.payer_id;
+          renderTierBuilder("catalog-plan", plan.tier_config || defaultTierConfig());
           $("catalog-plan-submit").textContent = "Simpan Plan";
           $("catalog-plan-cancel").hidden = false;
           document.querySelector('[data-catalog-tab="catalog"]').click();
@@ -374,6 +474,7 @@ if (!window.supabase) {
           $("reward-plan-start").value = reward.starts_on || "";
           $("reward-plan-end").value = reward.ends_on || "";
           $("reward-plan-payer").value = reward.payer_id;
+          renderTierBuilder("reward-plan", reward.tier_config || defaultTierConfig());
           updateRewardPlanOptions();
           for (const option of $("reward-plan-catalogs").options) {
             option.selected = reward.catalog_plan_ids.includes(option.value);
@@ -396,6 +497,25 @@ if (!window.supabase) {
       renderCatalog();
     }
     async function saveRecord(button, payload, kind, successText) {
+      if (payload.tierConfig) {
+        const config = payload.tierConfig;
+        const number = /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/;
+        const modalColumn = config.columns.find((column) => column.id === config.modalColumnId);
+        const valid = config.columns.length >= 1 && config.columns.length <= 8 &&
+          config.tiers.length >= 1 && config.tiers.length <= 50 &&
+          config.columns.every((column) => column.label && column.label.length <= 50) &&
+          config.tiers.every((tier) => config.columns.every((column) =>
+            number.test(tier.amounts[column.id] || "")) &&
+            (tier.additionalReward || "").length <= 500) &&
+          modalColumn && config.tiers.every((tier) =>
+            Number(tier.amounts[config.modalColumnId].replaceAll(",", "")) > 0);
+        if (!valid) {
+          const entity = payload.action === "save-catalog-plan" ? "catalog-plan" : "reward-plan";
+          document.querySelector(`[data-tier-builder="${entity}"] [data-tier-status]`).textContent =
+            "Isi nama setiap lajur dan semua amaun dengan nombor RM yang sah; pilih satu lajur modal.";
+          return;
+        }
+      }
       button.disabled = true;
       try {
         await manageCatalog(payload);
@@ -425,6 +545,7 @@ if (!window.supabase) {
         action: "save-catalog-plan", id: $("catalog-plan-id").value || undefined,
         name: $("catalog-plan-name").value, payerId: $("catalog-plan-payer").value,
         startsOn: $("catalog-plan-start").value, endsOn: $("catalog-plan-end").value,
+        tierConfig: readTierBuilder("catalog-plan"),
       }, "plan", "Katalog Plan berjaya disimpan.");
     });
     rewardForm.addEventListener("submit", (event) => {
@@ -434,6 +555,7 @@ if (!window.supabase) {
         name: $("reward-plan-name").value, payerId: $("reward-plan-payer").value,
         startsOn: $("reward-plan-start").value, endsOn: $("reward-plan-end").value,
         catalogPlanIds: [...$("reward-plan-catalogs").selectedOptions].map((option) => option.value),
+        tierConfig: readTierBuilder("reward-plan"),
       }, "reward", "Reward Plan berjaya disimpan.");
     });
     $("payer-cancel").addEventListener("click", () => cancel("payer"));
@@ -442,6 +564,45 @@ if (!window.supabase) {
     $("reward-plan-payer").addEventListener("change", updateRewardPlanOptions);
     $("catalog-payer").addEventListener("change", renderCatalog);
     $("catalog-search").addEventListener("input", renderCatalog);
+    for (const entity of ["catalog-plan", "reward-plan"]) {
+      const builder = document.querySelector(`[data-tier-builder="${entity}"]`);
+      renderTierBuilder(entity);
+      builder.querySelector("[data-add-tier-column]").addEventListener("click", () => {
+        const config = readTierBuilder(entity);
+        if (config.columns.length >= 8) {
+          builder.querySelector("[data-tier-status]").textContent = "Maksimum 8 lajur dibenarkan.";
+          return;
+        }
+        const id = makeId();
+        config.columns.push({ id, label: `Lajur ${config.columns.length + 1}` });
+        for (const tier of config.tiers) tier.amounts[id] = "";
+        renderTierBuilder(entity, config);
+      });
+      builder.querySelector("[data-add-tier-row]").addEventListener("click", () => {
+        const config = readTierBuilder(entity);
+        if (config.tiers.length >= 50) {
+          builder.querySelector("[data-tier-status]").textContent = "Maksimum 50 tier dibenarkan.";
+          return;
+        }
+        const amounts = Object.fromEntries(config.columns.map((column) => [column.id, ""]));
+        config.tiers.push({ id: makeId(), amounts, additionalReward: "" });
+        renderTierBuilder(entity, config);
+      });
+      builder.addEventListener("click", (event) => {
+        const removeColumnId = event.target.dataset.removeTierColumn;
+        const removeTierId = event.target.dataset.removeTierRow;
+        if (!removeColumnId && !removeTierId) return;
+        const config = readTierBuilder(entity);
+        if (removeColumnId) {
+          config.columns = config.columns.filter((column) => column.id !== removeColumnId);
+          if (config.modalColumnId === removeColumnId) config.modalColumnId = config.columns[0].id;
+          for (const tier of config.tiers) delete tier.amounts[removeColumnId];
+        } else {
+          config.tiers = config.tiers.filter((tier) => tier.id !== removeTierId);
+        }
+        renderTierBuilder(entity, config);
+      });
+    }
     catalogLoader = loadCatalog;
     return catalogLoader;
   }
@@ -535,6 +696,7 @@ if (!window.supabase) {
     $("account-role").textContent = `Peranan: ${admin.role}`;
     $("profile-name").textContent = admin.name;
     $("profile-role").textContent = roleLabels[admin.role].toUpperCase();
+    loadDisplayCards(data.session.user.id);
     $("master-section").hidden = admin.role !== "master_admin";
     const canManageCatalog = catalogRoles.includes(admin.role);
     const catalogNav = document.querySelector('[data-tab="plans"]');
@@ -552,7 +714,7 @@ if (!window.supabase) {
         const capabilities = await manageCatalog({ action: "capabilities" });
         if (capabilities.catalog !== true) throw new Error("Modul katalog belum diaktifkan.");
         if (loadCatalog) await loadCatalog();
-        $("catalog-status").textContent = "Pratonton tier tidak disimpan. Import, eksport dan templat belum tersedia.";
+        $("catalog-status").textContent = "Jadual tier boleh disimpan bersama plan. Import, eksport dan templat belum tersedia.";
       } catch (catalogError) {
         $("catalog-status").textContent = catalogError.message;
       }

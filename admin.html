@@ -8,9 +8,9 @@
     <meta http-equiv="Expires" content="0" />
     <title>Admin — Billion Tribe</title>
     <link rel="icon" href="billion-journey-logo.jpeg" type="image/jpeg" />
-    <link rel="stylesheet" href="admin.css?v=admin-display-options-20261228" />
+    <link rel="stylesheet" href="admin.css?v=admin-tier-builder-20261228" />
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-    <script defer src="admin.js?v=admin-display-options-20261228"></script>
+    <script defer src="admin.js?v=admin-tier-builder-20261228"></script>
   </head>
   <body>
     <header class="admin-header">
@@ -159,7 +159,7 @@
           <section class="console-view catalog-view" data-view="plans" aria-labelledby="catalog-title" hidden>
             <div class="view-label">URUS PLAN</div>
             <h1 class="view-heading" id="catalog-title">Katalog Plan</h1>
-            <p id="catalog-status" class="catalog-notice" role="status">Pratonton tier tidak disimpan. Import, eksport dan templat belum tersedia.</p>
+            <p id="catalog-status" class="catalog-notice" role="status">Jadual tier boleh disimpan bersama plan. Import, eksport dan templat belum tersedia.</p>
             <div class="catalog-tabs" aria-label="Bahagian katalog">
               <button class="light-button catalog-tab-active" type="button" data-catalog-tab="catalog" aria-pressed="true" aria-controls="catalog-panel">Katalog Plan</button>
               <button class="light-button" type="button" data-catalog-tab="reward" aria-pressed="false" aria-controls="reward-panel">Reward Plan</button>
@@ -185,7 +185,7 @@
             </section>
             <section class="catalog-panel" aria-labelledby="add-plan-title">
               <h2 id="add-plan-title">TAMBAH PLAN</h2>
-              <p>Maklumat tier di bawah hanya pratonton; jumlah tidak disimpan.</p>
+              <p>Tambah lajur amaun dan baris tier. Pilih satu lajur sebagai modal.</p>
               <form id="catalog-plan-form">
                 <input id="catalog-plan-id" type="hidden" />
                 <div class="catalog-form-grid">
@@ -205,18 +205,24 @@
                   <button id="catalog-plan-cancel" class="light-button" type="button" hidden>Batal</button>
                 </div>
               </form>
-              <div class="catalog-tier" data-tier-calculator>
-                <h3>PRATONTON PENGIRAAN TIER</h3>
-                <p>Jumlah Tab 1 dan Tab 2, serta Tab 3 jika dipilih. Modal tidak termasuk. Pratonton tidak disimpan.</p>
-                <div class="catalog-form-grid">
-                  <label>Modal (RM)<input type="text" inputmode="decimal" placeholder="Contoh: 50" maxlength="24" /></label>
-                  <label>Tab 1 (RM)<input type="text" inputmode="decimal" placeholder="Contoh: 500,000" maxlength="24" data-tier-value /></label>
-                  <label>Tab 2 (RM)<input type="text" inputmode="decimal" placeholder="Contoh: 0" maxlength="24" data-tier-value /></label>
-                  <label data-tier-third-wrapper hidden>Tab 3 (RM)<input type="text" inputmode="decimal" placeholder="Contoh: 0" maxlength="24" data-tier-third disabled /></label>
+              <div class="catalog-tier-builder" data-tier-builder="catalog-plan">
+                <div class="tier-builder-heading">
+                  <div>
+                    <h3>JADUAL TIER</h3>
+                    <p>Pilih satu lajur nombor sebagai modal (amaun RM yang dipadankan).</p>
+                  </div>
+                  <div class="tier-builder-actions">
+                    <button class="light-button" type="button" data-add-tier-column>＋ Lajur</button>
+                    <button class="light-button" type="button" data-add-tier-row>＋ Tier</button>
+                  </div>
                 </div>
-                <label class="tier-toggle"><input type="checkbox" data-tier-toggle /> Gunakan Tab 3</label>
-                <p class="tier-result">TOTAL (RM): <output data-tier-output aria-live="polite">—</output></p>
-                <p data-tier-status role="status">Sila isi semua tab yang digunakan.</p>
+                <div class="tier-builder-table-wrap">
+                  <table class="tier-builder-table">
+                    <thead data-tier-columns></thead>
+                    <tbody data-tier-rows></tbody>
+                  </table>
+                </div>
+                <p data-tier-status role="status"></p>
               </div>
             </section>
             <section class="catalog-panel" aria-labelledby="plan-list-title">
@@ -258,18 +264,24 @@
                       <button id="reward-plan-cancel" class="light-button" type="button" hidden>Batal</button>
                   </div>
                   </form>
-                <div class="catalog-tier" data-tier-calculator>
-                  <h3>PRATONTON PENGIRAAN TIER</h3>
-                  <p>Jumlah Tab 1 dan Tab 2, serta Tab 3 jika dipilih. Modal tidak termasuk. Pratonton tidak disimpan.</p>
-                  <div class="catalog-form-grid">
-                    <label>Modal (RM)<input type="text" inputmode="decimal" placeholder="Contoh: 50" maxlength="24" /></label>
-                    <label>Tab 1 (RM)<input type="text" inputmode="decimal" placeholder="Contoh: 500,000" maxlength="24" data-tier-value /></label>
-                    <label>Tab 2 (RM)<input type="text" inputmode="decimal" placeholder="Contoh: 0" maxlength="24" data-tier-value /></label>
-                    <label data-tier-third-wrapper hidden>Tab 3 (RM)<input type="text" inputmode="decimal" placeholder="Contoh: 0" maxlength="24" data-tier-third disabled /></label>
+                <div class="catalog-tier-builder" data-tier-builder="reward-plan">
+                  <div class="tier-builder-heading">
+                    <div>
+                      <h3>JADUAL TIER</h3>
+                      <p>Pilih satu lajur nombor sebagai modal (amaun RM yang dipadankan).</p>
+                    </div>
+                    <div class="tier-builder-actions">
+                      <button class="light-button" type="button" data-add-tier-column>＋ Lajur</button>
+                      <button class="light-button" type="button" data-add-tier-row>＋ Tier</button>
+                    </div>
                   </div>
-                  <label class="tier-toggle"><input type="checkbox" data-tier-toggle /> Gunakan Tab 3</label>
-                  <p class="tier-result">TOTAL (RM): <output data-tier-output aria-live="polite">—</output></p>
-                  <p data-tier-status role="status">Sila isi semua tab yang digunakan.</p>
+                  <div class="tier-builder-table-wrap">
+                    <table class="tier-builder-table">
+                      <thead data-tier-columns></thead>
+                      <tbody data-tier-rows></tbody>
+                    </table>
+                  </div>
+                  <p data-tier-status role="status"></p>
                 </div>
               </section>
               <section class="catalog-panel" aria-labelledby="reward-list-title">

@@ -608,11 +608,26 @@ body.is-authenticated {
 }
 .catalog-panel .catalog-gold-button,
 .catalog-panel .light-button { min-height: 42px; }
-.catalog-tier { margin-top: 18px; padding-top: 16px; border-top: 1px solid #2e5b87; }
-.catalog-tier h3 { margin: 0 0 6px; color: #ffce5c; font-size: 14px; letter-spacing: 1px; }
-.catalog-tier .tier-toggle { display: flex; align-items: center; gap: 8px; margin: 14px 0; }
-.catalog-tier .tier-toggle input { width: auto; min-height: 0; }
-.catalog-tier .tier-result { margin-bottom: 4px; color: #ffce5c; font-weight: 700; }
+.catalog-tier-builder { margin-top: 18px; padding-top: 16px; border-top: 1px solid #2e5b87; }
+.tier-builder-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.tier-builder-heading h3 { margin: 0 0 5px; color: #ffce5c; font-size: 14px; letter-spacing: 1px; }
+.tier-builder-heading p { margin: 0; color: #bfd0e3; font-size: 13px; }
+.tier-builder-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.tier-builder-table-wrap { overflow-x: auto; border: 1px solid #2e5b87; border-radius: 8px; }
+.tier-builder-table { width: 100%; min-width: 720px; border-collapse: collapse; }
+.tier-builder-table th, .tier-builder-table td { min-width: 150px; padding: 10px; border-bottom: 1px solid #2e5b87; text-align: left; vertical-align: middle; }
+.tier-builder-table th { color: #ffce5c; font-size: 12px; letter-spacing: .04em; }
+.tier-builder-table tbody th { min-width: 90px; color: #eef5ff; }
+.tier-builder-table tbody tr:last-child th, .tier-builder-table tbody tr:last-child td { border-bottom: 0; }
+.tier-builder-table th:first-child { min-width: 90px; }
+.tier-builder-table th:last-child { min-width: 200px; }
+.tier-builder-table th small { color: #bfd0e3; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.tier-builder-table input[type="text"] { min-width: 120px; min-height: 38px; padding: 8px 10px; }
+.tier-modal-choice { display: flex; align-items: center; gap: 5px; margin-top: 7px; color: #bfd0e3; font-size: 11px; }
+.tier-builder-table input[type="radio"] { width: auto; min-height: 0; margin: 0; accent-color: #ffce5c; }
+.tier-remove-button { padding: 3px 0; border: 0; color: #ffb9ad; background: transparent; font-size: 11px; cursor: pointer; }
+.catalog-tier-builder [data-tier-status]:empty { display: none; }
+.catalog-tier-builder [data-tier-status] { margin: 10px 0 0; color: #ffce5c; font-size: 13px; }
 .catalog-list-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
 .catalog-list-heading h2 { margin: 0; }
 .catalog-filters { display: flex; flex-wrap: wrap; gap: 10px; }
