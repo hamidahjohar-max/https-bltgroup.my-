@@ -97,16 +97,16 @@ body.is-authenticated #message:not(:empty) { position: fixed; right: 16px; botto
 .console-brand small { color: #54baff; font: 700 10px "Courier New", monospace; letter-spacing: 2px; }
 .console-nav { flex: 1; display: flex; align-items: center; justify-content: center; gap: 3px; }
 .console-tab {
-  min-width: 96px;
+  min-width: 112px;
   min-height: 78px;
   padding: 8px 12px;
   border: 1px solid transparent;
   border-radius: 8px;
   color: #c2d0e3;
   background: transparent;
-  font: 700 11px "Courier New", monospace;
-  letter-spacing: .5px;
-  line-height: 1.4;
+  font: 700 14px ui-monospace, "Courier New", monospace;
+  line-height: 1.7;
+  text-align: left;
   cursor: pointer;
 }
 .console-tab:hover { background: #ffffff10; color: white; }
@@ -166,7 +166,7 @@ body.is-authenticated #master-section { display: block; margin-top: 0; }
 .placeholder-card h2 { margin: 0 0 8px; color: #172b49; font-size: 24px; }
 .placeholder-card p { margin: 0; color: #687f9b; }
 .privacy-note { margin: 24px 0 0; color: #6b7d93; font-size: 12px; }
-@media (max-width: 1000px) {
+@media (max-width: 1200px) {
   .console-header { flex-wrap: wrap; padding: 8px 12px; }
   .console-brand { min-width: 180px; }
   .console-nav { order: 3; flex: 1 0 100%; justify-content: flex-start; overflow-x: auto; }
@@ -181,7 +181,7 @@ body.is-authenticated #master-section { display: block; margin-top: 0; }
   .profile-menu { width: 150px; }
   .profile-menu summary strong { font-size: 12px; }
   .profile-menu summary small { font-size: 8px; }
-  .console-tab { min-width: 82px; min-height: 48px; padding: 6px 8px; font-size: 10px; }
+  .console-tab { min-width: 82px; min-height: 48px; padding: 6px 8px; font-size: 12px; line-height: 1.5; }
   .console-content { padding: 22px 12px; }
   .member-toolbar > .light-button { flex: 1 1 calc(50% - 8px); }
   .plan-filter { flex: 1 1 100%; }
