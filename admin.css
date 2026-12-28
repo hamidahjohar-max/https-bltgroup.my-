@@ -272,3 +272,147 @@ body.is-authenticated #master-section { display: block; margin-top: 0; }
   .plan-filter select { width: 100%; }
   .member-actions > button { flex: 1 1 auto; }
 }
+
+/* Admin console theme */
+body.is-authenticated {
+  color-scheme: dark;
+  color: #eef5ff;
+  background: radial-gradient(ellipse at 70% 100%, #08305a, transparent 60%), #03132b;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.console-header {
+  min-height: 112px;
+  padding: 8px clamp(16px, 2.5vw, 48px);
+  border-bottom-color: #1b4977;
+  background: #04142e;
+}
+.console-brand img { box-shadow: 0 0 16px #009fff88; }
+.console-brand small, .profile-menu summary small { color: #ffce5c; }
+.console-tab {
+  min-height: 88px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #eef5ff;
+  font: 700 12px var(--sans);
+  text-align: center;
+}
+.console-tab svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.console-tab.is-active {
+  border-color: #ffd064;
+  background: linear-gradient(#564518, #171c20);
+  box-shadow: inset 0 0 14px #f7bd4d55, 0 0 12px #f7bd4d55;
+}
+.profile-menu summary, .profile-options {
+  border-color: #416589;
+  background: #102844;
+}
+.console-content { min-height: calc(100vh - 112px); padding: 30px clamp(16px, 3.2vw, 60px) 40px; }
+.prototype-banner {
+  min-height: 64px;
+  border: 1px solid #486d91;
+  color: #eef5ff;
+  background: linear-gradient(#173a5d, #0b2747);
+}
+.prototype-banner strong { color: #ffce5c; font: 700 14px var(--sans); letter-spacing: 0; }
+.view-label {
+  padding-left: 14px;
+  border-left: 5px solid #ffce5c;
+  border-radius: 2px;
+  color: #fff;
+  font: 700 clamp(24px, 2.5vw, 38px) var(--heading);
+  letter-spacing: 0;
+}
+.view-heading { color: #eef5ff; }
+.light-button, .text-button {
+  border-color: #587a9b;
+  color: #eef5ff;
+  background: linear-gradient(#254666, #102d4c);
+  box-shadow: inset 0 1px #ffffff18;
+}
+.light-button:hover:not(:disabled), .text-button:hover:not(:disabled) { background: #2b5073; }
+.display-row .light-button {
+  border-color: #eab952;
+  color: #ffce5c;
+  background: #102844;
+}
+.empty-cards, .placeholder-card {
+  border: 1px solid #2e5b87;
+  color: #eef5ff;
+  background: linear-gradient(#10365f, #082443);
+  box-shadow: 0 8px 24px #00000020;
+}
+.empty-cards { min-height: 100px; font-size: 18px; }
+.placeholder-card h2 { color: #fff; }
+.placeholder-card p, .privacy-note { color: #bfd0e3; }
+.search-field, .plan-filter select {
+  border-color: #587a9b;
+  color: #eef5ff;
+  background: #183857;
+}
+.search-field input { color: #eef5ff; }
+.search-field input::placeholder { color: #bfd0e3; opacity: 1; }
+.member-actions .text-button { color: #eef5ff; }
+.member-actions .orange-button,
+.member-actions .blue-button,
+.member-actions .green-button {
+  min-height: 70px;
+  padding: 14px 22px;
+  color: #fff;
+  font: 700 14px var(--sans);
+  letter-spacing: 0;
+}
+.member-actions .orange-button {
+  border-color: #248cff;
+  background: linear-gradient(#0756b9, #052b68);
+  box-shadow: inset 0 1px #ffffff55, 0 0 12px #087eff33;
+}
+.member-actions .blue-button {
+  border-color: #1ac4bc;
+  background: linear-gradient(#087e80, #03474e);
+  box-shadow: inset 0 1px #ffffff55, 0 0 12px #00b9aa33;
+}
+.member-actions .green-button {
+  border-color: #ffce5c;
+  background: linear-gradient(#a8791b, #533507);
+  box-shadow: inset 0 1px #ffffff55, 0 0 12px #ffca4933;
+}
+.member-actions .blue-button:hover:not(:disabled) { background: #087e80; }
+.table-wrap {
+  border-color: #2e5b87;
+  background: #0a2746;
+  box-shadow: 0 8px 24px #00000020;
+}
+.member-table th { position: relative; color: #ffce5c; border-bottom-color: #2e5b87; }
+.member-table .no-member-data { color: #bfd0e3; }
+.management-panel { border-color: #2e5b87; background: #0c2747; }
+@media (max-width: 1200px) {
+  .console-nav { justify-content: flex-start; }
+  .console-tab { min-height: 72px; }
+}
+@media (max-width: 560px) {
+  .console-header { min-height: auto; }
+  .console-content { padding: 22px 12px; }
+  .console-tab { min-height: 64px; }
+  .console-tab svg { width: 21px; height: 21px; }
+}
