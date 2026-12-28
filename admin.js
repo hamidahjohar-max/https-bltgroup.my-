@@ -29,6 +29,78 @@ function showConsoleTab(name) {
   });
 }
 
+const defaultDisplayCards = Object.freeze({
+  memberCount: true,
+  capacity: true,
+  activePlans: false,
+  passcode: false,
+  incompleteReceipts: true,
+});
+let displayPreferencesUserId = null;
+const displaySettingsToggle = $("display-settings-toggle");
+const displaySettingsPanel = $("display-settings");
+const displayCardToggles = [...document.querySelectorAll("[data-display-card-toggle]")];
+const displayCards = [...document.querySelectorAll("[data-display-card]")];
+
+function applyDisplayCards(preferences) {
+  for (const toggle of displayCardToggles) {
+    toggle.checked = preferences[toggle.dataset.displayCardToggle];
+  }
+  for (const card of displayCards) {
+    card.hidden = !preferences[card.dataset.displayCard];
+  }
+}
+
+function saveDisplayCards() {
+  if (!displayPreferencesUserId) return;
+  const preferences = Object.fromEntries(displayCardToggles.map((toggle) => [
+    toggle.dataset.displayCardToggle, toggle.checked
+  ]));
+  try {
+    window.localStorage.setItem(
+      `admin-display-cards:${displayPreferencesUserId}`,
+      JSON.stringify(preferences)
+    );
+  } catch {
+    message("Paparan berubah, tetapi tetapan tidak dapat disimpan pada peranti ini.");
+  }
+}
+
+function loadDisplayCards(userId) {
+  displayPreferencesUserId = userId;
+  let preferences = { ...defaultDisplayCards };
+  try {
+    const saved = window.localStorage.getItem(`admin-display-cards:${userId}`);
+    if (saved !== null) {
+      const parsed = JSON.parse(saved);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
+          Object.keys(defaultDisplayCards).some((key) => typeof parsed[key] !== "boolean")) {
+        throw new Error("Tetapan paparan tidak sah.");
+      }
+      preferences = Object.fromEntries(Object.keys(defaultDisplayCards).map((key) => [key, parsed[key]]));
+    }
+  } catch {
+    message("Tetapan paparan tidak dapat dibaca. Klik Set Semula untuk menggunakan pilihan asal.");
+  }
+  applyDisplayCards(preferences);
+}
+
+displaySettingsToggle.addEventListener("click", () => {
+  const expanded = displaySettingsToggle.getAttribute("aria-expanded") === "true";
+  displaySettingsToggle.setAttribute("aria-expanded", String(!expanded));
+  displaySettingsPanel.hidden = expanded;
+});
+displayCardToggles.forEach((toggle) => toggle.addEventListener("change", () => {
+  applyDisplayCards(Object.fromEntries(displayCardToggles.map((item) => [
+    item.dataset.displayCardToggle, item.checked
+  ])));
+  saveDisplayCards();
+}));
+$("display-settings-reset").addEventListener("click", () => {
+  applyDisplayCards(defaultDisplayCards);
+  saveDisplayCards();
+});
+
 document.querySelectorAll("[data-tab]").forEach((tab) => {
   tab.addEventListener("click", () => {
     showConsoleTab(tab.dataset.tab);
@@ -434,6 +506,7 @@ if (!window.supabase) {
     if (error) { message("Sesi tidak dapat dibaca. Sila muat semula."); return; }
     if (!data.session) {
       rolesReady = false;
+      displayPreferencesUserId = null;
       $("invite-submit").disabled = true;
       show("login-section");
       if (acceptingInvitation) {
@@ -537,6 +610,7 @@ if (!window.supabase) {
     const { error } = await client.auth.signOut();
     if (error) { message("Log keluar gagal. Sila cuba lagi."); return; }
     rolesReady = false;
+    displayPreferencesUserId = null;
     $("invite-submit").disabled = true;
     $("admin-list").replaceChildren();
     message("Anda telah log keluar.");

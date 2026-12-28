@@ -8,9 +8,9 @@
     <meta http-equiv="Expires" content="0" />
     <title>Admin — Billion Tribe</title>
     <link rel="icon" href="billion-journey-logo.jpeg" type="image/jpeg" />
-    <link rel="stylesheet" href="admin.css?v=admin-tier-table-20261228" />
+    <link rel="stylesheet" href="admin.css?v=admin-display-options-20261228" />
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-    <script defer src="admin.js?v=admin-tier-table-20261228"></script>
+    <script defer src="admin.js?v=admin-display-options-20261228"></script>
   </head>
   <body>
     <header class="admin-header">
@@ -74,9 +74,43 @@
           <section class="console-view" data-view="master-list" aria-labelledby="master-list-title">
             <div class="view-label" id="master-list-title">PAPAN PEMUKA</div>
             <div class="display-row">
-              <button class="light-button" type="button" data-not-ready="Kad ringkasan akan tersedia selepas data ahli disediakan.">☷ &nbsp;Sesuaikan Paparan</button>
+              <button class="light-button display-trigger" id="display-settings-toggle" type="button" aria-expanded="false" aria-controls="display-settings">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h5m4 0h7M4 12h2m4 0h10M4 18h8m4 0h4" /><path d="M9 4v4m1 2v4m2 2v4" /></svg>
+                <span>Sesuaikan Paparan</span>
+              </button>
+              <section class="display-settings" id="display-settings" aria-labelledby="display-settings-title" hidden>
+                <h2 id="display-settings-title">Kad yang dipaparkan</h2>
+                <p>Pilihan ini untuk akaun anda sahaja.</p>
+                <div class="display-settings-options">
+                  <label><input type="checkbox" data-display-card-toggle="memberCount" checked />Jumlah Ahli</label>
+                  <label><input type="checkbox" data-display-card-toggle="capacity" checked />Kapasiti</label>
+                  <label><input type="checkbox" data-display-card-toggle="activePlans" />Plan Aktif</label>
+                  <label><input type="checkbox" data-display-card-toggle="passcode" />Ada Passcode</label>
+                  <label><input type="checkbox" data-display-card-toggle="incompleteReceipts" checked />Resit Belum Lengkap</label>
+                </div>
+                <button class="display-reset" id="display-settings-reset" type="button">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8" /><path d="M3 3v5h5m4-1v5l3 2" /></svg>
+                  Set Semula
+                </button>
+              </section>
             </div>
-            <div class="empty-cards">Kad ringkasan belum tersedia.</div>
+            <div class="display-cards" aria-live="polite">
+              <article class="display-card" data-display-card="memberCount">
+                <span>Jumlah Ahli</span><strong>—</strong><small>Data ahli belum tersedia</small>
+              </article>
+              <article class="display-card" data-display-card="capacity">
+                <span>Kapasiti</span><strong>—</strong><small>Data ahli belum tersedia</small>
+              </article>
+              <article class="display-card" data-display-card="activePlans" hidden>
+                <span>Plan Aktif</span><strong>—</strong><small>Data plan ahli belum tersedia</small>
+              </article>
+              <article class="display-card" data-display-card="passcode" hidden>
+                <span>Ada Passcode</span><strong>—</strong><small>Data ahli belum tersedia</small>
+              </article>
+              <article class="display-card" data-display-card="incompleteReceipts">
+                <span>Resit Belum Lengkap</span><strong>—</strong><small>Data pembelian belum tersedia</small>
+              </article>
+            </div>
             <div class="member-toolbar">
               <label class="search-field">
                 <span aria-hidden="true">⌕</span>

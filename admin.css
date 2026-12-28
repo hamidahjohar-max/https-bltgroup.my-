@@ -427,6 +427,119 @@ body.is-authenticated {
   .console-tab { min-height: 64px; }
   .console-tab svg { width: 21px; height: 21px; }
 }
+.display-row {
+  position: relative;
+  z-index: 2;
+}
+.display-row .display-trigger {
+  gap: 8px;
+  border-color: #8db9ff;
+  color: #1557dc;
+  background: #fff;
+  box-shadow: 0 2px 6px #102d4c16;
+}
+.display-trigger svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.display-settings {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  z-index: 4;
+  width: min(322px, calc(100vw - 24px));
+  padding: 17px 18px 12px;
+  border: 1px solid #d5dfeb;
+  border-radius: 12px;
+  color: #142238;
+  background: #fff;
+  box-shadow: 0 8px 24px #172c4a24;
+}
+.display-settings h2 {
+  margin: 0 0 8px;
+  color: #172338;
+  font: 700 15px var(--sans);
+}
+.display-settings > p {
+  margin: 0 0 22px;
+  color: #687f9b;
+  font-size: 13px;
+}
+.display-settings-options {
+  display: grid;
+  gap: 2px;
+}
+.display-settings-options label {
+  min-height: 43px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  color: #34445e;
+  font-size: 15px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.display-settings-options input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: 0 0 auto;
+  accent-color: #111827;
+}
+.display-reset {
+  width: 100%;
+  min-height: 32px;
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid #d5dfeb;
+  border-radius: 7px;
+  color: #142238;
+  background: #f8fafc;
+}
+.display-reset:hover { background: #eef3f8; }
+.display-reset svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.display-cards {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+.display-card {
+  min-height: 118px;
+  padding: 16px;
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  border: 1px solid #2e5b87;
+  border-radius: 10px;
+  color: #bfd0e3;
+  background: linear-gradient(#10365f, #082443);
+  box-shadow: 0 8px 24px #00000020;
+}
+.display-card strong {
+  color: #ffce5c;
+  font-size: 24px;
+}
+.display-card small { color: #bfd0e3; }
+@media (max-width: 560px) {
+  .display-settings { right: 0; }
+  .display-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .catalog-view .view-heading { margin: 12px 0; }
 .catalog-notice { margin: 0 0 18px; color: #bfd0e3; }
 .catalog-tabs { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
