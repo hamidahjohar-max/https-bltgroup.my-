@@ -152,6 +152,17 @@ body.is-authenticated #message:not(:empty) { position: fixed; right: 16px; botto
 .plan-filter select { min-width: 150px; height: 38px; padding: 0 12px; border: 1px solid #d5dfeb; border-radius: 8px; color: #142238; background: white; }
 .member-actions { margin: 8px 0 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .member-actions .text-button { border-color: transparent; background: transparent; box-shadow: none; }
+.member-actions .orange-button,
+.member-actions .blue-button,
+.member-actions .green-button {
+  min-height: 42px;
+  padding: 10px 14px;
+  color: #fff;
+  font: 700 12px "Segoe UI", Arial, sans-serif;
+  letter-spacing: 0.8px;
+  line-height: 1;
+  text-shadow: none;
+}
 .member-actions .orange-button:disabled,
 .member-actions .green-button:disabled {
   opacity: 1;
@@ -180,30 +191,30 @@ body.is-authenticated #message:not(:empty) { position: fixed; right: 16px; botto
 .blue-button {
   color: #fff;
   border: 1px solid #1d4ed8;
-  background: #2563eb;
-  box-shadow: 0 4px 10px #2563eb33;
+  background: #1d4ed8;
+  box-shadow: 0 4px 10px #1d4ed833;
   font: 700 12px "Courier New", monospace;
   letter-spacing: 1px;
 }
-.blue-button:hover { background: #1d4ed8; }
+.blue-button:hover { background: #1e40af; }
 .green-button {
   color: #fff;
-  border: 1px solid #15803d;
-  background: #16a34a;
-  box-shadow: 0 4px 10px #16a34a33;
+  border: 1px solid #166534;
+  background: #15803d;
+  box-shadow: 0 4px 10px #15803d33;
   font: 700 12px "Courier New", monospace;
   letter-spacing: 1px;
 }
-.green-button:hover { background: #15803d; }
+.green-button:hover { background: #166534; }
 .orange-button {
   color: #fff;
   border: 1px solid #c2410c;
-  background: #f97316;
-  box-shadow: 0 4px 10px #f9731633;
+  background: #c2410c;
+  box-shadow: 0 4px 10px #c2410c33;
   font: 700 12px "Courier New", monospace;
   letter-spacing: 1px;
 }
-.orange-button:hover { background: #ea580c; }
+.orange-button:hover { background: #9a3412; }
 .member-actions .primary-button {
   min-height: 38px;
   margin: 0;
