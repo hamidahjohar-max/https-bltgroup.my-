@@ -5,10 +5,36 @@ const publishableKey = "sb_publishable_6fIgSfXNOUqAsaMp_lWXow_JSasGS7G";
 const $ = (id) => document.getElementById(id);
 const message = (text) => { $("message").textContent = text; };
 const show = (id) => {
+  document.body.classList.toggle("is-authenticated", id === "account-section");
   for (const section of ["login-section", "password-section", "account-section"]) {
     $(section).hidden = section !== id;
   }
 };
+function showConsoleTab(name) {
+  document.querySelectorAll("[data-tab]").forEach((tab) => {
+    const active = tab.dataset.tab === name;
+    tab.classList.toggle("is-active", active);
+    tab.setAttribute("aria-pressed", String(active));
+  });
+  document.querySelectorAll("[data-view]").forEach((view) => {
+    view.hidden = view.dataset.view !== name;
+  });
+}
+
+document.querySelectorAll("[data-tab]").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    showConsoleTab(tab.dataset.tab);
+    if (tab.dataset.tab === "admins" && $("master-section").hidden) {
+      $("admin-access-note").hidden = false;
+    } else {
+      $("admin-access-note").hidden = true;
+    }
+  });
+});
+
+document.querySelectorAll("[data-not-ready]").forEach((button) => {
+  button.addEventListener("click", () => message(button.dataset.notReady));
+});
 
 if (!window.supabase) {
   message("Pustaka log masuk tidak dapat dimuatkan. Semak sambungan internet dan muat semula.");
@@ -95,7 +121,12 @@ if (!window.supabase) {
     }
     $("welcome").textContent = `Selamat datang, ${admin.name}`;
     $("account-role").textContent = `Peranan: ${admin.role}`;
+    $("profile-name").textContent = admin.name;
+    $("profile-role").textContent = admin.role === "master_admin" ? "MASTER ADMIN" : "ADMIN";
     $("master-section").hidden = admin.role !== "master_admin";
+    if ($("account-section").hidden) showConsoleTab("master-list");
+    $("admin-access-note").hidden = admin.role === "master_admin" ||
+      document.querySelector('[data-view="admins"]').hidden;
     show("account-section");
     if (admin.role === "master_admin") {
       try { await loadAdmins(); } catch (listError) { message(listError.message); }
@@ -140,11 +171,12 @@ if (!window.supabase) {
 
   $("invite-form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    const button = event.currentTarget.querySelector("button");
+    const form = event.currentTarget;
+    const button = form.querySelector("button");
     button.disabled = true;
     try {
       await manage({ action: "invite", name: $("invite-name").value.trim(), email: $("invite-email").value.trim() });
-      event.currentTarget.reset();
+      form.reset();
       message("Jemputan dihantar. Admin baharu perlu menyemak emel mereka.");
       try { await loadAdmins(); } catch { message("Jemputan dihantar, tetapi senarai tidak dapat dimuat semula."); }
     } catch (error) {

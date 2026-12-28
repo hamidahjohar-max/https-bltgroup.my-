@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Admin — Billion Tribe</title>
     <link rel="icon" href="billion-journey-logo.jpeg" type="image/jpeg" />
-    <link rel="stylesheet" href="admin.css" />
+    <link rel="stylesheet" href="admin.css?v=console-20261228" />
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-    <script defer src="admin.js"></script>
+    <script defer src="admin.js?v=console-20261228"></script>
   </head>
   <body>
     <header class="admin-header">
@@ -41,44 +41,118 @@
         </form>
       </section>
       <section id="account-section" hidden>
-        <div class="account-heading">
-          <div>
-            <h2 id="welcome"></h2>
-            <p id="account-role"></p>
+        <header class="console-header">
+          <a class="console-brand" href="index.html">
+            <img src="billion-journey-logo.jpeg" alt="" />
+            <span><strong>DASHBOARD BILLION</strong><small>KONSOL ADMIN</small></span>
+          </a>
+          <nav class="console-nav" aria-label="Navigasi konsol admin">
+            <button type="button" class="console-tab is-active" data-tab="master-list" aria-pressed="true">MASTER<br />LIST</button>
+            <button type="button" class="console-tab" data-tab="plans" aria-pressed="false">KATALOG<br />PLAN</button>
+            <button type="button" class="console-tab" data-tab="member-access" aria-pressed="false">AKSES<br />AHLI</button>
+            <button type="button" class="console-tab" data-tab="trash" aria-pressed="false">TONG<br />SAMPAH</button>
+            <button type="button" class="console-tab" data-tab="admins" aria-pressed="false">AKAUN<br />ADMIN</button>
+            <button type="button" class="console-tab" data-tab="activity" aria-pressed="false">LOG<br />AKTIVITI</button>
+          </nav>
+          <details class="profile-menu">
+            <summary><strong id="profile-name"></strong><small id="profile-role"></small></summary>
+            <div class="profile-options">
+              <p id="welcome"></p>
+              <p id="account-role"></p>
+              <button id="logout" class="secondary-button" type="button">Log keluar</button>
+            </div>
+          </details>
+        </header>
+        <div class="console-content">
+          <div class="prototype-banner">
+            <strong>PROTOTAIP</strong>
+            <span>Modul ahli, plan dan log masih dalam pembinaan. Pengurusan admin menggunakan akaun sebenar.</span>
           </div>
-          <button id="logout" class="secondary-button" type="button">Log keluar</button>
-        </div>
-        <section class="summary" aria-labelledby="summary-title">
-          <h2 id="summary-title">Ringkasan</h2>
-          <div class="summary-grid">
-            <article class="panel summary-card">
-              <h3>Jumlah ahli</h3>
-              <p class="summary-value">Belum tersedia</p>
-              <p>Data ahli belum dimasukkan.</p>
-            </article>
-            <article class="panel summary-card">
-              <h3>Pendaftaran</h3>
-              <p class="summary-value">Belum tersedia</p>
-              <p>Data pendaftaran belum dimasukkan.</p>
-            </article>
-          </div>
-        </section>
-        <div id="master-section" hidden>
-          <section class="panel management-panel" aria-labelledby="admin-list-title">
-            <h2 id="admin-list-title">Senarai admin</h2>
-            <ul id="admin-list" class="admin-list"></ul>
+          <section class="console-view" data-view="master-list" aria-labelledby="master-list-title">
+            <div class="view-label" id="master-list-title">PAPAN PEMUKA</div>
+            <div class="display-row">
+              <button class="light-button" type="button" data-not-ready="Kad ringkasan akan tersedia selepas data ahli disediakan.">☷ &nbsp;Sesuaikan Paparan</button>
+            </div>
+            <div class="empty-cards">Kad ringkasan belum tersedia.</div>
+            <div class="member-toolbar">
+              <label class="search-field">
+                <span aria-hidden="true">⌕</span>
+                <input type="search" placeholder="Cari nama, No KP / PASPORT atau NO ID..." disabled aria-label="Cari ahli (belum tersedia)" />
+              </label>
+              <label class="plan-filter">
+                <span class="sr-only">Tapis mengikut plan</span>
+                <select disabled><option>Semua Plan</option></select>
+              </label>
+              <button class="light-button" type="button" disabled title="Aktif selepas jadual ahli disediakan">⇧ &nbsp;Import Excel/CSV</button>
+              <button class="light-button" type="button" disabled title="Aktif selepas jadual ahli disediakan">▤ &nbsp;Import Resit</button>
+              <button class="text-button" type="button" disabled title="Templat import akan disediakan kemudian">▤ &nbsp;Templat</button>
+              <button class="text-button" type="button" disabled title="Eksport aktif selepas data ahli disediakan">↓ &nbsp;Eksport Semua</button>
+            </div>
+            <div class="member-actions">
+              <button class="text-button" type="button" disabled title="Sandaran akan disediakan selepas pangkalan data ahli siap">▣ &nbsp;Sandaran Penuh</button>
+              <button class="outline-blue-button" type="button" disabled title="Key-in pembelian akan disediakan kemudian">＋ &nbsp;KEY IN PEMBELIAN</button>
+              <button class="primary-button" type="button" disabled title="Borang ahli akan disediakan selepas pangkalan data dan kebenaran siap">＋ &nbsp;TAMBAH AHLI</button>
+            </div>
+            <div class="table-wrap">
+              <table class="member-table">
+                <thead>
+                  <tr>
+                    <th>NO ID</th><th>NAMA</th><th>NO KP / PASPORT</th><th>NO HP</th>
+                    <th>BANK</th><th>PLAN</th><th>STATUS</th><th><span class="sr-only">Tindakan</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td colspan="8" class="no-member-data">
+                    Senarai ahli belum disambungkan. Data akan dipaparkan selepas disediakan dan diimport dengan selamat.
+                  </td></tr>
+                </tbody>
+              </table>
+            </div>
           </section>
-          <section class="panel management-panel" aria-labelledby="invite-title">
-            <h2 id="invite-title">Jemput admin</h2>
-            <p>Admin baharu akan menerima jemputan melalui emel.</p>
-            <form id="invite-form">
-              <label for="invite-name">Nama</label>
-              <input id="invite-name" maxlength="100" required />
-              <label for="invite-email">Emel</label>
-              <input id="invite-email" type="email" maxlength="254" required />
-              <button class="primary-button" type="submit">Hantar jemputan</button>
-            </form>
+          <section class="console-view placeholder-view" data-view="plans" hidden>
+            <div class="view-label">KATALOG PLAN</div>
+            <h1 class="view-heading">Katalog Plan</h1>
+            <article class="placeholder-card"><h2>Plan ahli</h2><p>Maklumat plan akan dipaparkan selepas data sebenar disediakan.</p></article>
           </section>
+          <section class="console-view placeholder-view" data-view="member-access" hidden>
+            <div class="view-label">AKSES AHLI</div>
+            <h1 class="view-heading">Akses Ahli</h1>
+            <article class="placeholder-card"><h2>Akses portal ahli</h2><p>Pengurusan akses ahli belum disambungkan.</p></article>
+          </section>
+          <section class="console-view placeholder-view" data-view="trash" hidden>
+            <div class="view-label">KONSOL ADMIN</div>
+            <h1 class="view-heading">Tong Sampah</h1>
+            <article class="placeholder-card"><h2>Rekod Dipadam</h2><p>Fungsi semakan rekod dipadam belum disediakan.</p></article>
+          </section>
+          <section class="console-view" data-view="admins" hidden>
+            <div id="master-section" hidden>
+              <div class="view-label">AKAUN ADMIN</div>
+              <div class="admin-management-grid">
+                <section class="panel management-panel" aria-labelledby="admin-list-title">
+                  <h2 id="admin-list-title">Senarai admin</h2>
+                  <ul id="admin-list" class="admin-list"></ul>
+                </section>
+                <section class="panel management-panel" aria-labelledby="invite-title">
+                  <h2 id="invite-title">Jemput admin</h2>
+                  <p>Admin baharu akan menerima jemputan melalui emel.</p>
+                  <form id="invite-form">
+                    <label for="invite-name">Nama</label>
+                    <input id="invite-name" maxlength="100" required />
+                    <label for="invite-email">Emel</label>
+                    <input id="invite-email" type="email" maxlength="254" required />
+                    <button class="primary-button" type="submit">Hantar jemputan</button>
+                  </form>
+                </section>
+              </div>
+            </div>
+            <div id="admin-access-note" class="placeholder-card" hidden>Pengurusan akaun admin hanya tersedia kepada master admin.</div>
+          </section>
+          <section class="console-view placeholder-view" data-view="activity" hidden>
+            <div class="view-label">KONSOL ADMIN</div>
+            <h1 class="view-heading">Log Aktiviti</h1>
+            <article class="placeholder-card"><h2>Aktiviti admin</h2><p>Log aktiviti akan tersedia selepas audit log disediakan.</p></article>
+          </section>
+          <p class="privacy-note">Maklumat peribadi ahli tidak akan dipaparkan sehingga pangkalan data dan aksesnya disediakan dengan selamat.</p>
         </div>
       </section>
     </main>
