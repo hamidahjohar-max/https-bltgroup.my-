@@ -464,6 +464,9 @@ body.is-authenticated {
 .catalog-panel button:disabled { opacity: .6; }
 .catalog-tier { margin-top: 18px; padding-top: 16px; border-top: 1px solid #2e5b87; }
 .catalog-tier h3 { margin: 0 0 6px; color: #ffce5c; font-size: 14px; letter-spacing: 1px; }
+.catalog-tier .tier-toggle { display: flex; align-items: center; gap: 8px; margin: 14px 0; }
+.catalog-tier .tier-toggle input { width: auto; min-height: 0; }
+.catalog-tier .tier-result { margin-bottom: 4px; color: #ffce5c; font-weight: 700; }
 .catalog-list-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
 .catalog-list-heading h2 { margin: 0; }
 .catalog-filters { display: flex; flex-wrap: wrap; gap: 10px; }

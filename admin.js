@@ -57,6 +57,44 @@ document.querySelectorAll("[data-catalog-tab]").forEach((tab) => {
   });
 });
 
+function calculateTierTotal(values) {
+  if (values.length < 2 || values.length > 3 || values.some((value) => !value.trim())) {
+    return { total: "—", status: "Sila isi semua tab yang digunakan." };
+  }
+  let totalSen = 0n;
+  for (const value of values) {
+    const text = value.trim();
+    if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(text)) {
+      return { total: "—", status: "Masukkan amaun RM yang sah, contohnya 500,000.50." };
+    }
+    const [ringgit, sen = ""] = text.replaceAll(",", "").split(".");
+    totalSen += BigInt(ringgit) * 100n + BigInt(sen.padEnd(2, "0"));
+  }
+  const ringgit = (totalSen / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const sen = (totalSen % 100n).toString().padStart(2, "0");
+  return { total: `${ringgit}.${sen}`, status: "" };
+}
+
+document.querySelectorAll("[data-tier-calculator]").forEach((calculator) => {
+  const values = [...calculator.querySelectorAll("[data-tier-value]")];
+  const third = calculator.querySelector("[data-tier-third]");
+  const thirdWrapper = calculator.querySelector("[data-tier-third-wrapper]");
+  const toggle = calculator.querySelector("[data-tier-toggle]");
+  const output = calculator.querySelector("[data-tier-output]");
+  const status = calculator.querySelector("[data-tier-status]");
+  const update = () => {
+    third.disabled = !toggle.checked;
+    thirdWrapper.hidden = !toggle.checked;
+    const activeValues = toggle.checked ? [...values, third] : values;
+    const result = calculateTierTotal(activeValues.map((input) => input.value));
+    output.textContent = result.total;
+    status.textContent = result.status;
+  };
+  [...values, third].forEach((input) => input.addEventListener("input", update));
+  toggle.addEventListener("change", update);
+  update();
+});
+
 $("review-member-plans").addEventListener("click", () => {
   showConsoleTab("plans");
 });

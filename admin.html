@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Admin — Billion Tribe</title>
     <link rel="icon" href="billion-journey-logo.jpeg" type="image/jpeg" />
-    <link rel="stylesheet" href="admin.css?v=reward-plan-20261228" />
+    <link rel="stylesheet" href="admin.css?v=tier-total-20261228" />
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-    <script defer src="admin.js?v=reward-plan-20261228"></script>
+    <script defer src="admin.js?v=tier-total-20261228"></script>
   </head>
   <body>
     <header class="admin-header">
@@ -143,18 +143,20 @@
                   </label>
                   <button class="catalog-gold-button" type="button">＋ Tambah Plan</button>
                 </div>
-                <div class="catalog-tier">
-                  <h3>JADUAL TIER</h3>
-                  <p>Pilih lajur nombor sebagai modal (amaun RM yang dipadankan).</p>
-                  <p>Contoh lajur: Modal (RM), Imbuhan (RM) dan Total (RM).</p>
-                  <div class="catalog-form-grid">
-                    <label>Modal<input type="text" placeholder="Nama lajur modal" /></label>
-                    <label>Ganjaran tambahan<input type="text" placeholder="Pisahkan dengan koma (pilihan)" /></label>
-                    <button class="light-button" type="button">＋ Lajur</button>
-                    <button class="light-button" type="button">＋ Tier</button>
-                  </div>
-                </div>
               </fieldset>
+              <div class="catalog-tier" data-tier-calculator>
+                <h3>PRATONTON PENGIRAAN TIER</h3>
+                <p>Jumlah Tab 1 dan Tab 2, serta Tab 3 jika dipilih. Modal tidak termasuk. Pratonton tidak disimpan.</p>
+                <div class="catalog-form-grid">
+                  <label>Modal (RM)<input type="text" inputmode="decimal" placeholder="Contoh: 50" maxlength="24" /></label>
+                  <label>Tab 1 (RM)<input type="text" inputmode="decimal" placeholder="Contoh: 500,000" maxlength="24" data-tier-value /></label>
+                  <label>Tab 2 (RM)<input type="text" inputmode="decimal" placeholder="Contoh: 0" maxlength="24" data-tier-value /></label>
+                  <label data-tier-third-wrapper hidden>Tab 3 (RM)<input type="text" inputmode="decimal" placeholder="Contoh: 0" maxlength="24" data-tier-third disabled /></label>
+                </div>
+                <label class="tier-toggle"><input type="checkbox" data-tier-toggle /> Gunakan Tab 3</label>
+                <p class="tier-result">TOTAL (RM): <output data-tier-output aria-live="polite">—</output></p>
+                <p data-tier-status role="status">Sila isi semua tab yang digunakan.</p>
+              </div>
             </section>
             <section class="catalog-panel" aria-labelledby="plan-list-title">
               <div class="catalog-list-heading">
@@ -192,18 +194,20 @@
                     <label>Katalog Plan<select multiple aria-label="Pilih Katalog Plan"><option>Plan belum tersedia</option></select></label>
                     <button class="catalog-gold-button" type="button">＋ Tambah Reward Plan</button>
                   </div>
-                  <div class="catalog-tier">
-                    <h3>JADUAL TIER</h3>
-                    <p>Pilih lajur nombor sebagai modal (amaun RM yang dipadankan).</p>
-                    <p>Contoh lajur: Modal (RM), Imbuhan (RM) dan Total (RM).</p>
-                    <div class="catalog-form-grid">
-                      <label>Modal<input type="text" placeholder="Nama lajur modal" /></label>
-                      <label>Ganjaran tambahan<input type="text" placeholder="Pisahkan dengan koma (pilihan)" /></label>
-                      <button class="light-button" type="button">＋ Lajur</button>
-                      <button class="light-button" type="button">＋ Tier</button>
-                    </div>
-                  </div>
                 </fieldset>
+                <div class="catalog-tier" data-tier-calculator>
+                  <h3>PRATONTON PENGIRAAN TIER</h3>
+                  <p>Jumlah Tab 1 dan Tab 2, serta Tab 3 jika dipilih. Modal tidak termasuk. Pratonton tidak disimpan.</p>
+                  <div class="catalog-form-grid">
+                    <label>Modal (RM)<input type="text" inputmode="decimal" placeholder="Contoh: 50" maxlength="24" /></label>
+                    <label>Tab 1 (RM)<input type="text" inputmode="decimal" placeholder="Contoh: 500,000" maxlength="24" data-tier-value /></label>
+                    <label>Tab 2 (RM)<input type="text" inputmode="decimal" placeholder="Contoh: 0" maxlength="24" data-tier-value /></label>
+                    <label data-tier-third-wrapper hidden>Tab 3 (RM)<input type="text" inputmode="decimal" placeholder="Contoh: 0" maxlength="24" data-tier-third disabled /></label>
+                  </div>
+                  <label class="tier-toggle"><input type="checkbox" data-tier-toggle /> Gunakan Tab 3</label>
+                  <p class="tier-result">TOTAL (RM): <output data-tier-output aria-live="polite">—</output></p>
+                  <p data-tier-status role="status">Sila isi semua tab yang digunakan.</p>
+                </div>
               </section>
               <section class="catalog-panel" aria-labelledby="reward-list-title">
                 <h2 id="reward-list-title">SENARAI REWARD PLAN</h2>

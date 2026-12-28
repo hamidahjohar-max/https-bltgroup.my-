@@ -97,3 +97,22 @@ test("catalog tabs switch between catalog and reward plan", async () => {
   assert.equal(panels[0].hidden, false);
   assert.equal(panels[1].hidden, true);
 });
+
+test("tier totals sum two or three RM values exactly and reject invalid amounts", async () => {
+  const document = {
+    body: { classList: { toggle() {} } },
+    getElementById: () => ({ addEventListener() {}, textContent: "" }),
+    querySelectorAll: () => []
+  };
+  const context = { document, window: {} };
+  runInNewContext(await readFile(new URL("../admin.js", import.meta.url), "utf8"), context);
+  const total = context.calculateTierTotal;
+
+  assert.equal(total(["500,000", "0"]).total, "500,000.00");
+  assert.equal(total(["0.10", "0.20", "0.30"]).total, "0.60");
+  assert.equal(total(["99,999,999,999,999.99", "0.01"]).total, "100,000,000,000,000.00");
+  for (const values of [["1", ""], ["1", "-2"], ["1", "12,34"], ["1", "0.001"]]) {
+    assert.equal(total(values).total, "—");
+    assert.ok(total(values).status);
+  }
+});
