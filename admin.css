@@ -398,7 +398,7 @@ body.is-authenticated {
   box-shadow: inset 0 1px #ffffff55, 0 0 12px #ffca4933;
 }
 .member-actions .blue-button:hover:not(:disabled) { background: #087e80; }
-.catalog-plan-button { gap: 9px; }
+.catalog-plan-button { gap: 10px; }
 .catalog-plan-button svg {
   width: 28px;
   height: 28px;
