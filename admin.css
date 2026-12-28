@@ -126,7 +126,7 @@ body.is-authenticated #message:not(:empty) { position: fixed; right: 16px; botto
 .view-heading { margin: 14px 0 24px; color: #10223f; font: 700 36px "Segoe UI", Arial, sans-serif; letter-spacing: -1px; }
 .view-label { color: #1759e8; font: 700 11px "Courier New", monospace; letter-spacing: 4px; }
 .display-row { min-height: 46px; margin: 8px 0; display: flex; justify-content: flex-end; align-items: center; }
-.light-button, .outline-blue-button, .text-button {
+.light-button, .outline-blue-button, .text-button, .purple-button {
   min-height: 38px;
   padding: 8px 13px;
   display: inline-flex;
@@ -141,7 +141,7 @@ body.is-authenticated #message:not(:empty) { position: fixed; right: 16px; botto
   box-shadow: 0 1px 3px #12264410;
 }
 .light-button:hover:not(:disabled) { background: #f2f6fb; }
-.light-button:disabled, .outline-blue-button:disabled, .text-button:disabled { opacity: .63; cursor: not-allowed; }
+.light-button:disabled, .outline-blue-button:disabled, .text-button:disabled, .purple-button:disabled { opacity: .63; cursor: not-allowed; }
 .empty-cards { min-height: 78px; padding: 16px; display: grid; place-items: center; border: 1px dashed #cbd8e8; border-radius: 10px; color: #60738b; background: #fff; text-align: center; }
 .member-toolbar { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .search-field { min-width: min(320px, 100%); flex: 1 1 250px; height: 38px; padding: 0 10px; display: flex; align-items: center; gap: 7px; border: 1px solid #d5dfeb; border-radius: 8px; color: #71849c; background: white; }
@@ -153,6 +153,15 @@ body.is-authenticated #message:not(:empty) { position: fixed; right: 16px; botto
 .member-actions { margin: 8px 0 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .member-actions .text-button { border-color: transparent; background: transparent; box-shadow: none; }
 .outline-blue-button { color: #145bea; border-color: #8db4ff; background: #f8fbff; font: 700 12px "Courier New", monospace; letter-spacing: 1px; }
+.purple-button {
+  color: #fff;
+  border: 1px solid #7c3aed;
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  box-shadow: 0 4px 10px #6d28d933;
+  font: 700 12px "Courier New", monospace;
+  letter-spacing: 1px;
+}
+.purple-button:hover { background: linear-gradient(135deg, #9f7aea, #7c3aed); }
 .member-actions .primary-button { min-height: 38px; margin: 0; padding: 8px 14px; border-radius: 8px; font: 700 12px "Courier New", monospace; letter-spacing: 1px; }
 .table-wrap { width: 100%; overflow-x: auto; border: 1px solid #d5dfeb; border-radius: 10px; background: white; }
 .member-table { width: 100%; min-width: 850px; border-collapse: collapse; }
