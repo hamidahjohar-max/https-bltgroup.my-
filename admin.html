@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ms">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin — Billion Tribe</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="admin.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+    <script defer src="admin.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="brand-name">billion<span>tribe</span></span>
+      </a>
+      <a href="index.html">Kembali ke laman utama</a>
+    </header>
+    <main class="admin-main">
+      <h1>Ruang admin</h1>
+      <p id="message" role="status" aria-live="polite"></p>
+      <section id="login-section" hidden>
+        <h2>Log masuk</h2>
+        <form id="login-form">
+          <label for="login-email">Emel</label>
+          <input id="login-email" type="email" autocomplete="username" required />
+          <label for="login-password">Kata laluan</label>
+          <input id="login-password" type="password" autocomplete="current-password" required />
+          <button class="button button-dark" type="submit">Log masuk</button>
+        </form>
+      </section>
+      <section id="password-section" hidden>
+        <h2>Tetapkan kata laluan</h2>
+        <p>Lengkapkan jemputan dengan menetapkan kata laluan anda.</p>
+        <form id="password-form">
+          <label for="new-password">Kata laluan baharu</label>
+          <input id="new-password" type="password" autocomplete="new-password" minlength="8" required />
+          <button class="button button-dark" type="submit">Simpan kata laluan</button>
+        </form>
+      </section>
+      <section id="account-section" hidden>
+        <h2 id="welcome"></h2>
+        <p id="account-role"></p>
+        <button id="logout" type="button">Log keluar</button>
+        <div id="master-section" hidden>
+          <h2>Senarai admin</h2>
+          <ul id="admin-list" class="admin-list"></ul>
+          <h2>Jemput admin</h2>
+          <p>Admin baharu akan menerima jemputan melalui emel.</p>
+          <form id="invite-form">
+            <label for="invite-name">Nama</label>
+            <input id="invite-name" maxlength="100" required />
+            <label for="invite-email">Emel</label>
+            <input id="invite-email" type="email" maxlength="254" required />
+            <button class="button button-dark" type="submit">Hantar jemputan</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

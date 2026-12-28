@@ -1,0 +1,14 @@
+.admin-main { max-width: 720px; margin: 30px auto 80px; padding: 0 24px; }
+.admin-main h1 { font-size: 46px; }
+.admin-main h2 { margin: 32px 0 14px; letter-spacing: -1px; font-size: 24px; }
+.admin-main p { line-height: 1.6; }
+.admin-main form { display: grid; gap: 10px; max-width: 440px; }
+.admin-main label { font-weight: 600; }
+.admin-main input { font: inherit; padding: 12px; border: 1px solid #aeb3a7; border-radius: 4px; background: white; }
+.admin-main button { cursor: pointer; }
+.admin-main form button { margin-top: 10px; justify-self: start; border: 0; }
+.admin-main button:disabled { opacity: .6; cursor: wait; }
+#message:not(:empty) { padding: 12px; background: #e9eddc; border-radius: 4px; }
+.admin-list { padding: 0; list-style: none; }
+.admin-list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #dcdcd4; }
+.admin-list button, #logout { padding: 8px 12px; border: 1px solid #aeb3a7; border-radius: 4px; background: transparent; }

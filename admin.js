@@ -1,0 +1,159 @@
+"use strict";
+
+const projectUrl = "https://zkjhfssvhwlpxnjbqegq.supabase.co";
+const publishableKey = "sb_publishable_6fIgSfXNOUqAsaMp_lWXow_JSasGS7G";
+const $ = (id) => document.getElementById(id);
+const message = (text) => { $("message").textContent = text; };
+const show = (id) => {
+  for (const section of ["login-section", "password-section", "account-section"]) {
+    $(section).hidden = section !== id;
+  }
+};
+
+if (!window.supabase) {
+  message("Pustaka log masuk tidak dapat dimuatkan. Semak sambungan internet dan muat semula.");
+} else {
+  const isInvitation = new URLSearchParams(location.hash.slice(1)).get("type") === "invite";
+  const client = window.supabase.createClient(projectUrl, publishableKey, {
+    auth: { flowType: "implicit" }
+  });
+  if (isInvitation) sessionStorage.setItem("admin-invitation", "pending");
+  let acceptingInvitation = isInvitation || sessionStorage.getItem("admin-invitation") === "pending";
+  let refreshNumber = 0;
+
+  async function manage(body) {
+    const { data, error } = await client.functions.invoke("manage-admins", { body });
+    if (error) {
+      let detail;
+      if (error.context && typeof error.context.json === "function") {
+        try { detail = await error.context.json(); } catch { /* Response may not be JSON. */ }
+      }
+      throw new Error(detail?.error || "Permintaan gagal. Sila cuba lagi.");
+    }
+    return data;
+  }
+
+  async function loadAdmins() {
+    const data = await manage({ action: "list" });
+    const list = $("admin-list");
+    list.replaceChildren();
+    for (const admin of data.admins) {
+      const item = document.createElement("li");
+      const label = document.createElement("span");
+      label.textContent = `${admin.name} — ${admin.role}`;
+      item.append(label);
+      if (admin.role === "admin") {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "Buang akses";
+        button.addEventListener("click", async () => {
+          if (!confirm(`Buang akses admin untuk ${admin.name}? Akaun pengguna akan dikekalkan.`)) return;
+          button.disabled = true;
+          try {
+            await manage({ action: "remove", id: admin.id });
+            message("Akses admin telah dibuang.");
+            try { await loadAdmins(); } catch { message("Akses admin telah dibuang, tetapi senarai tidak dapat dimuat semula."); }
+          } catch (error) {
+            message(error.message);
+            button.disabled = false;
+          }
+        });
+        item.append(button);
+      }
+      list.append(item);
+    }
+  }
+
+  async function refresh() {
+    const currentRefresh = ++refreshNumber;
+    const { data, error } = await client.auth.getSession();
+    if (currentRefresh !== refreshNumber) return;
+    if (error) { message("Sesi tidak dapat dibaca. Sila muat semula."); return; }
+    if (!data.session) {
+      show("login-section");
+      if (acceptingInvitation) {
+        message("Jemputan tidak sah atau telah tamat tempoh. Minta jemputan baharu.");
+        sessionStorage.removeItem("admin-invitation");
+        acceptingInvitation = false;
+      }
+      return;
+    }
+    if (acceptingInvitation) { show("password-section"); return; }
+    const { data: admin, error: roleError } = await client.from("admin_users")
+      .select("name,role").eq("id", data.session.user.id).maybeSingle();
+    if (currentRefresh !== refreshNumber) return;
+    if (roleError) {
+      show("login-section");
+      message("Tidak dapat menyemak akses admin. Sila hubungi master admin.");
+      return;
+    }
+    if (!admin || !["admin", "master_admin"].includes(admin.role)) {
+      await client.auth.signOut();
+      show("login-section");
+      message("Akaun ini tidak mempunyai akses admin.");
+      return;
+    }
+    $("welcome").textContent = `Selamat datang, ${admin.name}`;
+    $("account-role").textContent = `Peranan: ${admin.role}`;
+    $("master-section").hidden = admin.role !== "master_admin";
+    show("account-section");
+    if (admin.role === "master_admin") {
+      try { await loadAdmins(); } catch (listError) { message(listError.message); }
+    }
+  }
+
+  $("login-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector("button");
+    button.disabled = true;
+    message("");
+    const { error } = await client.auth.signInWithPassword({
+      email: $("login-email").value.trim(), password: $("login-password").value
+    });
+    $("login-password").value = "";
+    button.disabled = false;
+    if (error) { message("Log masuk gagal. Semak emel dan kata laluan."); return; }
+    await refresh();
+  });
+
+  $("password-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector("button");
+    button.disabled = true;
+    const { error } = await client.auth.updateUser({ password: $("new-password").value });
+    button.disabled = false;
+    if (error) { message("Kata laluan tidak dapat disimpan. Sila cuba lagi."); return; }
+    $("new-password").value = "";
+    acceptingInvitation = false;
+    sessionStorage.removeItem("admin-invitation");
+    message("Kata laluan telah disimpan.");
+    await refresh();
+  });
+
+  $("logout").addEventListener("click", async () => {
+    const { error } = await client.auth.signOut();
+    if (error) { message("Log keluar gagal. Sila cuba lagi."); return; }
+    $("admin-list").replaceChildren();
+    message("Anda telah log keluar.");
+    show("login-section");
+  });
+
+  $("invite-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector("button");
+    button.disabled = true;
+    try {
+      await manage({ action: "invite", name: $("invite-name").value.trim(), email: $("invite-email").value.trim() });
+      event.currentTarget.reset();
+      message("Jemputan dihantar. Admin baharu perlu menyemak emel mereka.");
+      try { await loadAdmins(); } catch { message("Jemputan dihantar, tetapi senarai tidak dapat dimuat semula."); }
+    } catch (error) {
+      message(error.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  client.auth.onAuthStateChange(() => { setTimeout(() => { void refresh(); }, 0); });
+  void refresh();
+}
