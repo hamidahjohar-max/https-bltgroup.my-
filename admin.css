@@ -201,32 +201,32 @@ body.is-authenticated #message:not(:empty) { position: fixed; right: 16px; botto
   box-shadow: 0 7px 18px #6366f166;
 }
 .blue-button {
-  color: #145bea;
-  border: 1px solid #8db4ff;
-  background: #f8fbff;
-  box-shadow: 0 2px 6px #145bea1a;
+  color: #fff;
+  border: 1px solid #69477b;
+  background: #7d528c;
+  box-shadow: 0 4px 10px #7d528c33;
   font: 700 12px "Courier New", monospace;
   letter-spacing: 1px;
 }
-.blue-button:hover { background: #eaf2ff; }
+.blue-button:hover { background: #69477b; }
 .green-button {
-  color: #145bea;
-  border: 1px solid #8db4ff;
-  background: #f8fbff;
-  box-shadow: 0 2px 6px #145bea1a;
+  color: #fff;
+  border: 1px solid #76572f;
+  background: #916b3f;
+  box-shadow: 0 4px 10px #76572f33;
   font: 700 12px "Courier New", monospace;
   letter-spacing: 1px;
 }
-.green-button:hover { background: #eaf2ff; }
+.green-button:hover { background: #76572f; }
 .orange-button {
   color: #fff;
-  border: 1px solid #1555ec;
-  background: linear-gradient(#2d83ff, #1555ec);
-  box-shadow: 0 4px 10px #0758ff44;
+  border: 1px solid #1e3149;
+  background: #263e5c;
+  box-shadow: 0 4px 10px #263e5c33;
   font: 700 12px "Courier New", monospace;
   letter-spacing: 1px;
 }
-.orange-button:hover { background: #347bff; }
+.orange-button:hover { background: #1e3149; }
 .member-actions .primary-button {
   min-height: 38px;
   margin: 0;
