@@ -95,12 +95,6 @@ document.querySelectorAll("[data-tier-calculator]").forEach((calculator) => {
   update();
 });
 
-$("review-member-plans").addEventListener("click", () => {
-  showConsoleTab("plans");
-  const catalogTab = document.querySelector('[data-catalog-tab="catalog"]');
-  if (catalogTab) catalogTab.click();
-});
-
 if (!window.supabase) {
   message("Pustaka log masuk tidak dapat dimuatkan. Semak sambungan internet dan muat semula.");
 } else {
