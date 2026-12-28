@@ -7,7 +7,10 @@
   --muted: #bfd0e3;
   --blue: #1762f5;
   --cyan: #38c0ff;
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  --heading: Georgia, "Times New Roman", serif;
+  --mono: "Courier New", ui-monospace, monospace;
+  --sans: "Segoe UI", Arial, sans-serif;
+  font-family: var(--sans);
 }
 
 * { box-sizing: border-box; }
