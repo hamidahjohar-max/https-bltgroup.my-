@@ -188,9 +188,9 @@
               </form>
               <ul id="payer-list" class="catalog-record-list"></ul>
             </section>
-            <section class="catalog-panel" aria-labelledby="add-plan-title">
+            <section class="catalog-panel" aria-labelledby="add-plan-title" data-catalog-management>
               <h2 id="add-plan-title">TAMBAH PLAN</h2>
-              <p>Tambah lajur amaun dan baris tier. Pilih satu lajur sebagai modal.</p>
+              <p>Tambah lajur amaun dan baris tier. Pilih lajur modal dan payout.</p>
               <form id="catalog-plan-form">
                 <input id="catalog-plan-id" type="hidden" />
                 <div class="catalog-form-grid">
@@ -214,11 +214,12 @@
                 <div class="tier-builder-heading">
                   <div>
                     <h3>JADUAL TIER</h3>
-                    <p>Pilih satu lajur nombor sebagai modal (amaun RM yang dipadankan).</p>
+                    <p>Pilih lajur modal dan, jika tersedia, lajur payout. Plan tanpa payout belum boleh digunakan untuk laporan payout.</p>
                   </div>
                   <div class="tier-builder-actions">
                     <button class="light-button" type="button" data-add-tier-column>＋ Lajur</button>
                     <button class="light-button" type="button" data-add-tier-row>＋ Tier</button>
+                    <button class="light-button" type="button" data-clear-payout>Kosongkan pilihan payout</button>
                   </div>
                 </div>
                 <div class="tier-builder-table-wrap">
@@ -254,7 +255,7 @@
                 <button class="light-button" type="button" disabled title="Eksport belum tersedia">Eksport</button>
                 <button class="light-button" type="button" disabled title="Templat menunggu contoh jadual tier">Templat</button>
               </div>
-              <section class="catalog-panel" aria-labelledby="add-reward-title">
+              <section class="catalog-panel" aria-labelledby="add-reward-title" data-catalog-management>
                 <h2 id="add-reward-title">TAMBAH REWARD PLAN</h2>
                 <p>Setiap Reward Plan wajib dikaitkan dengan sekurang-kurangnya satu Katalog Plan daripada pembayar yang sama. Untuk memilih beberapa plan, tahan Ctrl (atau Command pada Mac) semasa memilih.</p>
                   <form id="reward-plan-form">
@@ -273,11 +274,12 @@
                   <div class="tier-builder-heading">
                     <div>
                       <h3>JADUAL TIER</h3>
-                      <p>Pilih satu lajur nombor sebagai modal (amaun RM yang dipadankan).</p>
+                      <p>Pilih lajur modal dan, jika tersedia, lajur payout. Plan tanpa payout belum boleh digunakan untuk laporan payout.</p>
                     </div>
                     <div class="tier-builder-actions">
                       <button class="light-button" type="button" data-add-tier-column>＋ Lajur</button>
                       <button class="light-button" type="button" data-add-tier-row>＋ Tier</button>
+                      <button class="light-button" type="button" data-clear-payout>Kosongkan pilihan payout</button>
                     </div>
                   </div>
                   <div class="tier-builder-table-wrap">

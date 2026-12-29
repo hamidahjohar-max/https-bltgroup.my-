@@ -11,6 +11,7 @@ const tierConfig = {
   columns: [{ id: "amount-1", label: "Modal" }, { id: "amount-2", label: "Tab 1" }],
   tiers: [{ id: "tier-1", amounts: { "amount-1": "50", "amount-2": "500,000" }, additionalReward: "Hadiah A, Hadiah B" }],
   modalColumnId: "amount-1",
+  payoutColumnId: "amount-2",
 };
 const json = (body, status = 200) => Response.json(body, { status });
 const request = (body, token = "user-token") => new Request("https://example.com", {
@@ -38,13 +39,23 @@ function mockApi(role = "campaign_admin") {
   return { calls, fetcher };
 }
 
-test("catalog access is limited to master, super and campaign admins", async () => {
-  for (const role of ["admin", "data_admin", "finance_controller"]) {
+test("catalog access is denied to unrelated admin roles", async () => {
+  for (const role of ["admin", "data_admin"]) {
     const api = mockApi(role);
     const result = await handleRequest(request({ action: "list" }), env, api.fetcher);
     assert.equal(result.status, 403);
     assert.equal(api.calls.length, 2);
   }
+});
+
+test("finance can list catalog plans but cannot change them", async () => {
+  const api = mockApi("finance_controller");
+  assert.equal((await handleRequest(request({ action: "list" }), env, api.fetcher)).status, 200);
+  for (const action of ["save-payer", "save-catalog-plan", "save-reward-plan"]) {
+    const response = await handleRequest(request({ action, name: "Plan", payerId: id, tierConfig }), env, api.fetcher);
+    assert.equal(response.status, 403);
+  }
+  assert.equal(api.calls.some((call) => call.url.includes("/rpc/manage_catalog_record")), false);
 });
 
 test("campaign admins can list catalog data", async () => {
@@ -74,6 +85,7 @@ test("listing catalog plans includes saved tier configuration", async () => {
     if (url.includes("entity=eq.catalog_plan")) return json([{
       record_id: id, tier_columns: tierConfig.columns, tiers: tierConfig.tiers,
       modal_column_id: tierConfig.modalColumnId,
+      payout_column_id: tierConfig.payoutColumnId,
     }]);
     return api.fetcher(url, options);
   };
@@ -100,8 +112,25 @@ test("saving a reward plan sends its tier table and catalog relationships atomic
     p_tier_config: {
       columns: tierConfig.columns, tiers: [{ ...tierConfig.tiers[0], amounts: { "amount-1": "50", "amount-2": "500,000" } }],
       modalColumnId: "amount-1",
+      payoutColumnId: "amount-2",
     },
   });
+});
+
+test("payout must refer to an existing column and legacy plans may omit it", () => {
+  assert.equal(validateTierConfig({ ...tierConfig, payoutColumnId: "missing" }), null);
+  assert.equal(validateTierConfig({ ...tierConfig, payoutColumnId: 12 }), null);
+  assert.equal(validateTierConfig({ ...tierConfig, payoutColumnId: null }).payoutColumnId, null);
+  const { payoutColumnId, ...legacyConfig } = tierConfig;
+  assert.deepEqual(validateTierConfig(legacyConfig), legacyConfig);
+});
+
+test("catalog access fails closed if the payout migration is missing", async () => {
+  const api = mockApi();
+  const fetcher = (url, options) => url.includes("select=payout_column_id&limit=1")
+    ? json({ error: "missing column" }, 400) : api.fetcher(url, options);
+  const result = await handleRequest(request({ action: "list" }), env, fetcher);
+  assert.equal(result.status, 503);
 });
 
 test("tier tables require unique columns, valid amounts and a positive selected modal", () => {

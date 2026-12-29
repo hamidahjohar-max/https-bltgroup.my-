@@ -237,6 +237,7 @@ if (!window.supabase) {
         columns: [{ id: columnId, label: "Modal" }],
         tiers: [{ id: makeId(), amounts: { [columnId]: "" }, additionalReward: "" }],
         modalColumnId: columnId,
+        payoutColumnId: null,
       };
     };
     function renderTierBuilder(entity, value = defaultTierConfig()) {
@@ -249,6 +250,7 @@ if (!window.supabase) {
           additionalReward: tier.additionalReward || "",
         })),
         modalColumnId: value.modalColumnId,
+        payoutColumnId: value.payoutColumnId ?? null,
       };
       tierBuilders.set(entity, config);
       const columnsHead = builder.querySelector("[data-tier-columns]");
@@ -277,7 +279,17 @@ if (!window.supabase) {
         modalRadio.setAttribute("aria-label", `Pilih ${column.label} sebagai modal`);
         modalRadio.dataset.modalColumn = "";
         modalLabel.append(modalRadio, document.createTextNode(" MODAL"));
-        heading.append(labelInput, modalLabel);
+        const payoutLabel = document.createElement("label");
+        payoutLabel.className = "tier-modal-choice";
+        const payoutRadio = document.createElement("input");
+        payoutRadio.type = "radio";
+        payoutRadio.name = `${entity}-payout-column`;
+        payoutRadio.value = column.id;
+        payoutRadio.checked = config.payoutColumnId === column.id;
+        payoutRadio.setAttribute("aria-label", `Pilih ${column.label} sebagai payout`);
+        payoutRadio.dataset.payoutColumn = "";
+        payoutLabel.append(payoutRadio, document.createTextNode(" PAYOUT"));
+        heading.append(labelInput, modalLabel, payoutLabel);
         if (config.columns.length > 1) {
           const remove = document.createElement("button");
           remove.type = "button";
@@ -328,6 +340,7 @@ if (!window.supabase) {
         label: input.value.trim(),
       }));
       const modalColumnId = builder.querySelector("[data-modal-column]:checked")?.value;
+      const payoutColumnId = builder.querySelector("[data-payout-column]:checked")?.value || null;
       const rows = [...builder.querySelectorAll("[data-tier-rows] tr")].map((row, index) => {
         const amounts = {};
         row.querySelectorAll("[data-tier-amount]").forEach((input) => {
@@ -339,7 +352,7 @@ if (!window.supabase) {
           additionalReward: tierBuilders.get(entity).tiers[index]?.additionalReward || "",
         };
       });
-      const config = { columns, tiers: rows, modalColumnId };
+      const config = { columns, tiers: rows, modalColumnId, payoutColumnId };
       tierBuilders.set(entity, config);
       return config;
     }
@@ -473,7 +486,7 @@ if (!window.supabase) {
           document.querySelector('[data-catalog-tab="catalog"]').click();
           $("catalog-plan-name").focus();
         });
-        actions.append(edit);
+        if (catalogRoles.includes(currentRole)) actions.append(edit);
         row.append(actions);
         planList.append(row);
       }
@@ -516,7 +529,7 @@ if (!window.supabase) {
           document.querySelector('[data-catalog-tab="reward"]').click();
           $("reward-plan-name").focus();
         });
-        actions.append(edit);
+        if (catalogRoles.includes(currentRole)) actions.append(edit);
         row.append(actions);
         rewardList.append(row);
       }
@@ -599,6 +612,11 @@ if (!window.supabase) {
     for (const entity of ["catalog-plan", "reward-plan"]) {
       const builder = document.querySelector(`[data-tier-builder="${entity}"]`);
       renderTierBuilder(entity);
+      builder.querySelector("[data-clear-payout]").addEventListener("click", () => {
+        const config = readTierBuilder(entity);
+        config.payoutColumnId = null;
+        renderTierBuilder(entity, config);
+      });
       builder.querySelector("[data-add-tier-column]").addEventListener("click", () => {
         const config = readTierBuilder(entity);
         if (config.columns.length >= 8) {
@@ -628,6 +646,7 @@ if (!window.supabase) {
         if (removeColumnId) {
           config.columns = config.columns.filter((column) => column.id !== removeColumnId);
           if (config.modalColumnId === removeColumnId) config.modalColumnId = config.columns[0].id;
+          if (config.payoutColumnId === removeColumnId) config.payoutColumnId = null;
           for (const tier of config.tiers) delete tier.amounts[removeColumnId];
         } else {
           config.tiers = config.tiers.filter((tier) => tier.id !== removeTierId);
@@ -757,22 +776,28 @@ if (!window.supabase) {
     $("master-section").hidden = !canResetPasscodes;
     $("invite-panel").hidden = admin.role !== "master_admin";
     const canManageCatalog = catalogRoles.includes(admin.role);
+    const canViewCatalog = canManageCatalog || admin.role === "finance_controller";
     const catalogNav = document.querySelector('[data-tab="plans"]');
-    catalogNav.hidden = !canManageCatalog;
+    catalogNav.hidden = !canViewCatalog;
+    document.querySelectorAll("[data-catalog-management]").forEach((section) => {
+      section.hidden = !canManageCatalog;
+    });
     if ($("account-section").hidden) showConsoleTab("master-list");
-    if (!canManageCatalog && document.querySelector('[data-view="plans"]').hidden === false) {
+    if (!canViewCatalog && document.querySelector('[data-view="plans"]').hidden === false) {
       showConsoleTab("master-list");
     }
     $("admin-access-note").hidden = canResetPasscodes ||
       document.querySelector('[data-view="admins"]').hidden;
     show("account-section");
-    if (canManageCatalog) {
+    if (canViewCatalog) {
       const loadCatalog = bindCatalog();
       try {
         const capabilities = await manageCatalog({ action: "capabilities" });
         if (capabilities.catalog !== true) throw new Error("Modul katalog belum diaktifkan.");
         if (loadCatalog) await loadCatalog();
-        $("catalog-status").textContent = "Jadual tier boleh disimpan bersama plan. Import, eksport dan templat belum tersedia.";
+        $("catalog-status").textContent = canManageCatalog
+          ? "Jadual tier boleh disimpan bersama plan. Import, eksport dan templat belum tersedia."
+          : "Anda boleh melihat senarai plan sahaja.";
       } catch (catalogError) {
         $("catalog-status").textContent = catalogError.message;
       }
