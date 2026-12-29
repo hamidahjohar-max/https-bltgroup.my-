@@ -2,6 +2,7 @@
 
 const projectUrl = "https://zkjhfssvhwlpxnjbqegq.supabase.co";
 const publishableKey = "sb_publishable_6fIgSfXNOUqAsaMp_lWXow_JSasGS7G";
+const turnstileSiteKey = "0x4AAAAAAHHk8vaiBsAvFFr3";
 const roleLabels = {
   master_admin: "Master Admin",
   admin: "Admin lama — peranan belum ditetapkan",
@@ -104,6 +105,9 @@ $("display-settings-reset").addEventListener("click", () => {
 document.querySelectorAll("[data-tab]").forEach((tab) => {
   tab.addEventListener("click", () => {
     showConsoleTab(tab.dataset.tab);
+    if (tab.dataset.tab === "admins" && window.renderAdminResetCaptcha) {
+      window.renderAdminResetCaptcha();
+    }
     if (tab.dataset.tab === "admins" && $("master-section").hidden) {
       $("admin-access-note").hidden = false;
     } else {
@@ -132,7 +136,7 @@ document.querySelectorAll("[data-catalog-tab]").forEach((tab) => {
 if (!window.supabase) {
   message("Pustaka log masuk tidak dapat dimuatkan. Semak sambungan internet dan muat semula.");
 } else {
-  const isInvitation = new URLSearchParams(location.hash.slice(1)).get("type") === "invite";
+  const isInvitation = ["invite", "recovery"].includes(new URLSearchParams(location.hash.slice(1)).get("type"));
   const client = window.supabase.createClient(projectUrl, publishableKey, {
     auth: { flowType: "implicit" }
   });
@@ -140,6 +144,52 @@ if (!window.supabase) {
   let acceptingInvitation = isInvitation || sessionStorage.getItem("admin-invitation") === "pending";
   let refreshNumber = 0;
   let rolesReady = false;
+  const captchaWidgets = {};
+  const captchaTokens = {};
+
+  function renderCaptcha(name) {
+    if (captchaWidgets[name] !== undefined) return true;
+    if (!window.turnstile) {
+      message("Semakan keselamatan tidak dapat dimuatkan. Semak sambungan internet dan muat semula.");
+      return false;
+    }
+    try {
+      captchaWidgets[name] = window.turnstile.render(`#${name}-captcha`, {
+        sitekey: turnstileSiteKey,
+        callback: (token) => { captchaTokens[name] = token; },
+        "expired-callback": () => { captchaTokens[name] = ""; },
+        "error-callback": () => {
+          captchaTokens[name] = "";
+          message("Semakan keselamatan gagal. Sila cuba lagi.");
+        }
+      });
+      return true;
+    } catch {
+      message("Semakan keselamatan tidak dapat dimuatkan. Sila muat semula.");
+      return false;
+    }
+  }
+
+  function takeCaptcha(name) {
+    if (!renderCaptcha(name) || !captchaTokens[name]) {
+      message("Sila lengkapkan semakan keselamatan dahulu.");
+      return null;
+    }
+    const token = captchaTokens[name];
+    captchaTokens[name] = "";
+    return token;
+  }
+
+  function resetCaptcha(name) {
+    captchaTokens[name] = "";
+    if (window.turnstile && captchaWidgets[name] !== undefined) {
+      window.turnstile.reset(captchaWidgets[name]);
+    }
+  }
+
+  window.renderAdminResetCaptcha = () => {
+    if (["master_admin", "super_admin"].includes(currentRole)) renderCaptcha("reset");
+  };
 
   async function manage(body) {
     const { data, error } = await client.functions.invoke("manage-admins", { body });
@@ -589,6 +639,7 @@ if (!window.supabase) {
     return catalogLoader;
   }
 
+  let currentRole = null;
   async function loadAdmins() {
     const data = await manage({ action: "list" });
     const list = $("admin-list");
@@ -598,7 +649,28 @@ if (!window.supabase) {
       const label = document.createElement("span");
       label.textContent = `${admin.name} — ${roleLabels[admin.role] || admin.role}`;
       item.append(label);
-      if (admin.role !== "master_admin") {
+      if (currentRole === "master_admin" || admin.role !== "master_admin") {
+        const reset = document.createElement("button");
+        reset.type = "button";
+        reset.textContent = "Reset paskod";
+        reset.addEventListener("click", async () => {
+          if (!confirm(`Hantar e-mel reset paskod kepada ${admin.name}?`)) return;
+          const captchaToken = takeCaptcha("reset");
+          if (!captchaToken) return;
+          reset.disabled = true;
+          try {
+            await manage({ action: "reset-passcode", id: admin.id, captchaToken });
+            message(`E-mel reset paskod dihantar kepada ${admin.name}.`);
+          } catch (error) {
+            message(error.message);
+          } finally {
+            resetCaptcha("reset");
+            reset.disabled = false;
+          }
+        });
+        item.append(reset);
+      }
+      if (currentRole === "master_admin" && admin.role !== "master_admin") {
         const select = $("invite-role").cloneNode(true);
         select.removeAttribute("id");
         select.setAttribute("aria-label", `Peranan untuk ${admin.name}`);
@@ -652,8 +724,9 @@ if (!window.supabase) {
       displayPreferencesUserId = null;
       $("invite-submit").disabled = true;
       show("login-section");
+      renderCaptcha("login");
       if (acceptingInvitation) {
-        message("Jemputan tidak sah atau telah tamat tempoh. Minta jemputan baharu.");
+        message("Pautan tidak sah atau telah tamat tempoh. Minta pautan baharu.");
         sessionStorage.removeItem("admin-invitation");
         acceptingInvitation = false;
       }
@@ -679,7 +752,10 @@ if (!window.supabase) {
     $("profile-name").textContent = admin.name;
     $("profile-role").textContent = roleLabels[admin.role].toUpperCase();
     loadDisplayCards(data.session.user.id);
-    $("master-section").hidden = admin.role !== "master_admin";
+    currentRole = admin.role;
+    const canResetPasscodes = ["master_admin", "super_admin"].includes(admin.role);
+    $("master-section").hidden = !canResetPasscodes;
+    $("invite-panel").hidden = admin.role !== "master_admin";
     const canManageCatalog = catalogRoles.includes(admin.role);
     const catalogNav = document.querySelector('[data-tab="plans"]');
     catalogNav.hidden = !canManageCatalog;
@@ -687,7 +763,7 @@ if (!window.supabase) {
     if (!canManageCatalog && document.querySelector('[data-view="plans"]').hidden === false) {
       showConsoleTab("master-list");
     }
-    $("admin-access-note").hidden = admin.role === "master_admin" ||
+    $("admin-access-note").hidden = canResetPasscodes ||
       document.querySelector('[data-view="admins"]').hidden;
     show("account-section");
     if (canManageCatalog) {
@@ -719,34 +795,73 @@ if (!window.supabase) {
     } else {
       rolesReady = false;
       $("invite-submit").disabled = true;
+      $("roles-status").textContent = "";
+      if (canResetPasscodes) {
+        try { await loadAdmins(); } catch (listError) { message(listError.message); }
+      }
     }
   }
 
   $("login-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const button = event.currentTarget.querySelector("button");
+    const captchaToken = takeCaptcha("login");
+    if (!captchaToken) return;
     button.disabled = true;
     message("");
-    const { error } = await client.auth.signInWithPassword({
-      email: $("login-email").value.trim(), password: $("login-password").value
-    });
-    $("login-password").value = "";
-    button.disabled = false;
-    if (error) { message("Log masuk gagal. Semak emel dan kata laluan."); return; }
-    await refresh();
+    try {
+      const { error } = await client.auth.signInWithPassword({
+        email: $("login-email").value.trim(), password: $("login-password").value,
+        options: { captchaToken }
+      });
+      if (error) { message("Log masuk gagal. Semak emel, paskod dan semakan keselamatan."); return; }
+      await refresh();
+    } catch {
+      message("Log masuk tidak dapat diproses. Sila cuba lagi.");
+    } finally {
+      $("login-password").value = "";
+      button.disabled = false;
+      resetCaptcha("login");
+    }
+  });
+
+  $("forgot-passcode").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const email = $("login-email").value.trim();
+    if (!email) { message("Masukkan emel anda dahulu."); return; }
+    const captchaToken = takeCaptcha("login");
+    if (!captchaToken) return;
+    button.disabled = true;
+    try {
+      const { error } = await client.auth.resetPasswordForEmail(email, {
+        redirectTo: `${location.origin}${location.pathname}`,
+        captchaToken
+      });
+      if (error) throw error;
+      message("Jika akaun wujud, e-mel reset akan dihantar. Semak peti masuk dan spam.");
+    } catch {
+      message("Permintaan tidak dapat diproses. Sila cuba lagi kemudian.");
+    } finally {
+      resetCaptcha("login");
+      button.disabled = false;
+    }
   });
 
   $("password-form").addEventListener("submit", async (event) => {
     event.preventDefault();
+    const passcode = $("new-password").value;
+    if (!/^\d{6}$/.test(passcode)) { message("Paskod mesti tepat 6 digit."); return; }
+    if (passcode !== $("confirm-password").value) { message("Paskod tidak sepadan."); return; }
     const button = event.currentTarget.querySelector("button");
     button.disabled = true;
     const { error } = await client.auth.updateUser({ password: $("new-password").value });
     button.disabled = false;
-    if (error) { message("Kata laluan tidak dapat disimpan. Sila cuba lagi."); return; }
+    if (error) { message("Paskod tidak dapat disimpan. Cuba paskod lain atau cuba lagi."); return; }
     $("new-password").value = "";
+    $("confirm-password").value = "";
     acceptingInvitation = false;
     sessionStorage.removeItem("admin-invitation");
-    message("Kata laluan telah disimpan.");
+    message("Paskod telah disimpan.");
     await refresh();
   });
 
@@ -759,6 +874,7 @@ if (!window.supabase) {
     $("admin-list").replaceChildren();
     message("Anda telah log keluar.");
     show("login-section");
+    renderCaptcha("login");
   });
 
   $("invite-form").addEventListener("submit", async (event) => {

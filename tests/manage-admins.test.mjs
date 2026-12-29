@@ -40,7 +40,7 @@ test("requires a user token before querying data", async () => {
 });
 
 test("non-master roles cannot list or manage admins", async () => {
-  for (const role of ["admin", "super_admin", "campaign_admin", "data_admin", "finance_controller"]) {
+  for (const role of ["admin", "campaign_admin", "data_admin", "finance_controller"]) {
     const api = mockApi(role);
     const result = await handleRequest(request({ action: "list" }), env, api.fetcher);
     assert.equal(result.status, 403);
@@ -122,4 +122,50 @@ test("an invalid target cannot be used to alter the deletion filter", async () =
   const result = await handleRequest(request({ action: "remove", id: `${id}&role=eq.master_admin` }), env, api.fetcher);
   assert.equal(result.status, 400);
   assert.equal(api.calls.length, 2);
+});
+
+function passcodeApi(callerRole, targetRole = "data_admin") {
+  const api = mockApi(callerRole);
+  let roleReads = 0;
+  const fetcher = async (url, options = {}) => {
+    if (url.includes("select=role")) return json([{ role: roleReads++ ? targetRole : callerRole }]);
+    if (url.endsWith("admin_users?select=id")) { api.calls.push({ url, options }); return json([{ id }]); }
+    if (url.includes("/auth/v1/admin/users/")) return json({ email: "boss@example.com" });
+    if (url.includes("/auth/v1/recover")) { api.calls.push({ url, options }); return json({}); }
+    return api.fetcher(url, options);
+  };
+  return { fetcher, sent: () => api.calls.filter((call) => call.url.includes("/auth/v1/recover")) };
+}
+
+test("super admin can reset another admin's passcode but not the master's", async () => {
+  const allowed = passcodeApi("super_admin");
+  assert.equal((await handleRequest(request({ action: "reset-passcode", id, captchaToken: "test-captcha" }), env, allowed.fetcher)).status, 200);
+  assert.equal(allowed.sent().length, 1);
+  assert.equal(JSON.parse(allowed.sent()[0].options.body).gotrue_meta_security.captcha_token, "test-captcha");
+  const blocked = passcodeApi("super_admin", "master_admin");
+  assert.equal((await handleRequest(request({ action: "reset-passcode", id, captchaToken: "test-captcha" }), env, blocked.fetcher)).status, 403);
+  assert.equal(blocked.sent().length, 0);
+});
+
+test("other roles cannot reset passcodes and super admin cannot manage admins", async () => {
+  const api = passcodeApi("data_admin");
+  assert.equal((await handleRequest(request({ action: "reset-passcode", id }), env, api.fetcher)).status, 403);
+  const superApi = passcodeApi("super_admin");
+  assert.equal((await handleRequest(request({ action: "remove", id }), env, superApi.fetcher)).status, 403);
+});
+
+test("admin-triggered reset rejects missing captcha", async () => {
+  const api = passcodeApi("super_admin");
+  assert.equal((await handleRequest(request({ action: "reset-passcode", id }), env, api.fetcher)).status, 400);
+  assert.equal(api.sent().length, 0);
+});
+
+test("removed unauthenticated recovery route cannot send email", async () => {
+  const api = passcodeApi("super_admin");
+  const result = await handleRequest(new Request("https://example.com", {
+    method: "POST",
+    body: JSON.stringify({ action: "forgot-passcode", email: "boss@example.com" })
+  }), env, api.fetcher);
+  assert.equal(result.status, 401);
+  assert.equal(api.sent().length, 0);
 });

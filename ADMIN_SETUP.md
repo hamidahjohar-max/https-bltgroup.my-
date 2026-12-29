@@ -97,7 +97,7 @@ Apabila modul data dibina, keperluan yang telah dipersetujui ialah:
    melalui Supabase Auth dan menyemak peranan master admin bagi setiap permintaan.
    Jangan dedahkan service role key atau access token.
 4. Uji log masuk master admin, tetapkan peranan akaun lama, jemput admin baharu,
-   buka pautan jemputan dan tetapkan kata laluan. Pastikan semua peranan bukan
+   buka pautan jemputan dan tetapkan paskod. Pastikan semua peranan bukan
    master tidak boleh mengurus admin dan had setiap peranan dikuatkuasakan.
 
 Jemputan menyokong alamat emel yang belum mempunyai akaun. Jika emel sudah
@@ -112,3 +112,36 @@ Membuang akses admin tidak memadam akaun Auth dan tidak mengubah master admin.
 Pengurusan ahli, pembelian dan pendaftaran belum dibina. Sebelum deploy katalog,
 pastikan kedua-dua migrasi peranan dan migrasi katalog digunakan mengikut turutan,
 dan function `manage-catalog` telah dideploy.
+
+## Paskod 6 digit admin
+
+Admin log masuk dengan emel dan paskod 6 digit (disimpan sebagai kata laluan
+Supabase Auth). E-mel hanya digunakan apabila paskod dilupakan:
+
+- Semua admin boleh menekan "Lupa paskod" pada halaman log masuk untuk paskod sendiri.
+- Super Admin dan Master Admin boleh menekan "Reset paskod" bagi admin lain dalam
+  Akaun Admin. Super Admin tidak boleh reset paskod Master Admin.
+
+Tetapan yang diperlukan:
+
+1. Semak dasar kata laluan Supabase sebelum menerima paskod enam digit. Jangan
+   matikan perlindungan kata laluan terdedah tanpa menilai risikonya.
+2. Tambah URL `admin.html` dalam Redirect URLs dan pastikan secret
+   `ADMIN_INVITE_REDIRECT_URL` ditetapkan (turut digunakan untuk pautan reset).
+3. Konfigurasikan Cloudflare Turnstile dalam Supabase Auth menggunakan secret key
+   secara peribadi; jangan masukkan secret key ke kod sumber. CAPTCHA mesti
+   diaktifkan di Supabase, kerana semakan pada browser sahaja tidak mencukupi.
+   Ia boleh menjejaskan borang Auth lain dalam projek yang sama. Uji log masuk,
+   reset sendiri, reset oleh admin lain dan jemputan pada persekitaran ujian
+   sebelum penerbitan. Selaraskan frontend, function dan tetapan CAPTCHA supaya
+   pengguna sedia ada tidak terkunci keluar semasa pertukaran.
+4. Deploy `supabase functions deploy manage-admins` dan terbitkan frontend hanya
+   selepas semua tetapan dan ujian disahkan.
+
+Akaun dengan kata laluan lama masih boleh log masuk sehingga direset.
+
+**Had keselamatan:** paskod 6 digit jauh lebih lemah daripada kata laluan panjang.
+CAPTCHA dan had mengikut IP tidak menjamin had percubaan mengikut akaun.
+Reset sendiri menggunakan endpoint Supabase Auth, yang juga boleh menghantar
+pautan kepada akaun Auth bukan admin; penerima tetap perlu mengakses e-mel sendiri
+dan reset tidak memberikan akses admin.

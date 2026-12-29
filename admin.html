@@ -10,7 +10,8 @@
     <link rel="icon" href="billion-journey-logo.jpeg" type="image/jpeg" />
     <link rel="stylesheet" href="admin.css?v=admin-reward-plan-link-20261228" />
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-    <script defer src="admin.js?v=admin-reward-plan-link-20261228"></script>
+    <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
+    <script defer src="admin.js?v=admin-captcha-20261229"></script>
   </head>
   <body>
     <header class="admin-header">
@@ -29,18 +30,22 @@
         <form id="login-form">
           <label for="login-email">Emel</label>
           <input id="login-email" type="email" autocomplete="username" required />
-          <label for="login-password">Kata laluan</label>
+          <label for="login-password">Paskod 6 digit</label>
           <input id="login-password" type="password" autocomplete="current-password" required />
+          <div id="login-captcha"></div>
           <button class="primary-button" type="submit">Log masuk</button>
         </form>
+        <button id="forgot-passcode" class="secondary-button" type="button">Lupa paskod?</button>
       </section>
       <section id="password-section" class="panel auth-panel" hidden>
-        <h2>Tetapkan kata laluan</h2>
-        <p>Lengkapkan jemputan dengan menetapkan kata laluan anda.</p>
+        <h2>Tetapkan paskod</h2>
+        <p>Masukkan paskod 6 digit baharu anda.</p>
         <form id="password-form">
-          <label for="new-password">Kata laluan baharu</label>
-          <input id="new-password" type="password" autocomplete="new-password" minlength="8" required />
-          <button class="primary-button" type="submit">Simpan kata laluan</button>
+          <label for="new-password">Paskod baharu</label>
+          <input id="new-password" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{6}" maxlength="6" required />
+          <label for="confirm-password">Sahkan paskod</label>
+          <input id="confirm-password" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{6}" maxlength="6" required />
+          <button class="primary-button" type="submit">Simpan paskod</button>
         </form>
       </section>
       <section id="account-section" hidden>
@@ -311,10 +316,12 @@
               <div class="admin-management-grid">
                 <section class="panel management-panel" aria-labelledby="admin-list-title">
                   <h2 id="admin-list-title">Senarai admin</h2>
+                  <p>Selesaikan semakan keselamatan sebelum menghantar reset paskod.</p>
+                  <div id="reset-captcha"></div>
                   <p id="roles-status" role="status"></p>
                   <ul id="admin-list" class="admin-list"></ul>
                 </section>
-                <section class="panel management-panel" aria-labelledby="invite-title">
+                <section id="invite-panel" class="panel management-panel" aria-labelledby="invite-title">
                   <h2 id="invite-title">Jemput admin</h2>
                   <p>Admin baharu akan menerima jemputan melalui emel.</p>
                   <form id="invite-form">
@@ -335,7 +342,7 @@
                 </section>
               </div>
             </div>
-            <div id="admin-access-note" class="placeholder-card" hidden>Pengurusan akaun admin hanya tersedia kepada master admin.</div>
+            <div id="admin-access-note" class="placeholder-card" hidden>Pengurusan akaun admin hanya tersedia kepada master dan super admin.</div>
           </section>
           <section class="console-view placeholder-view" data-view="activity" hidden>
             <div class="view-label">KONSOL ADMIN</div>
