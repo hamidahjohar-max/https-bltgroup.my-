@@ -97,10 +97,10 @@ test("catalog tabs switch between catalog and reward plan", async () => {
   assert.equal(panels[1].hidden, true);
 });
 
-  test("catalog remains hidden until the server confirms payout support", async () => {
+test("catalog remains hidden until the server confirms tier-total support", async () => {
     for (const [capabilities, visible] of [
       [{ catalog: true }, false],
-      [{ catalog: true, payoutColumn: true }, true],
+      [{ catalog: true, tierTotals: true }, true],
     ]) {
       const elements = new Map();
       const element = (id) => {

@@ -26,6 +26,18 @@ async function responseJson(response) {
   try { return await response.json(); } catch { return null; }
 }
 
+function payoutTotal(config, tier) {
+  let cents = 0n;
+  for (const column of config.columns) {
+    if (column.id === config.modalColumnId) continue;
+    const [ringgit, sen = ""] = tier.amounts[column.id].replaceAll(",", "").split(".");
+    cents += BigInt(ringgit) * 100n + BigInt(sen.padEnd(2, "0"));
+  }
+  const whole = String(cents / 100n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const fractional = String(cents % 100n).padStart(2, "0");
+  return `${whole}${fractional === "00" ? "" : `.${fractional}`}`;
+}
+
 export function validateTierConfig(value) {
   if (!value || typeof value !== "object" || Array.isArray(value) ||
       !Array.isArray(value.columns) || value.columns.length < 1 || value.columns.length > 8 ||
@@ -44,8 +56,6 @@ export function validateTierConfig(value) {
     columns.push({ id: column.id, label: column.label.trim() });
   }
   if (!columnIds.has(value.modalColumnId)) return null;
-  if (value.payoutColumnId !== undefined && value.payoutColumnId !== null &&
-      (typeof value.payoutColumnId !== "string" || !columnIds.has(value.payoutColumnId))) return null;
 
   const rowIds = new Set();
   const tiers = [];
@@ -66,9 +76,7 @@ export function validateTierConfig(value) {
     rowIds.add(tier.id);
     tiers.push({ id: tier.id, amounts, additionalReward: tier.additionalReward ?? "" });
   }
-  const config = { columns, tiers, modalColumnId: value.modalColumnId };
-  if (value.payoutColumnId !== undefined) config.payoutColumnId = value.payoutColumnId;
-  return config;
+  return { columns, tiers, modalColumnId: value.modalColumnId, payoutColumnId: null };
 }
 
 export async function handleRequest(request, env, fetcher = fetch) {
@@ -117,12 +125,7 @@ export async function handleRequest(request, env, fetcher = fetch) {
     if (!ready.ok || await responseJson(ready) !== true) {
       return reply(503, { error: "Modul katalog belum disediakan pada pangkalan data." });
     }
-    const payoutReady = await fetcher(`${url}/rest/v1/catalog_tier_configs?select=payout_column_id&limit=1`, { headers: apiHeaders });
-    if (!payoutReady.ok) {
-      return reply(503, { error: "Migrasi lajur payout katalog belum disediakan pada pangkalan data." });
-    }
-
-    if (body.action === "capabilities") return reply(200, { catalog: true, payoutColumn: true });
+    if (body.action === "capabilities") return reply(200, { catalog: true, tierTotals: true });
 
     if (body.action === "list") {
       const [payersResponse, plansResponse, rewardsResponse, linksResponse, planTiersResponse, rewardTiersResponse] = await Promise.all([
@@ -130,8 +133,8 @@ export async function handleRequest(request, env, fetcher = fetch) {
         fetcher(`${url}/rest/v1/catalog_plans?select=id,payer_id,name,starts_on,ends_on&order=name.asc`, { headers: apiHeaders }),
         fetcher(`${url}/rest/v1/reward_plans?select=id,payer_id,name,starts_on,ends_on&order=name.asc`, { headers: apiHeaders }),
         fetcher(`${url}/rest/v1/reward_plan_catalog_plans?select=reward_plan_id,catalog_plan_id`, { headers: apiHeaders }),
-        fetcher(`${url}/rest/v1/catalog_tier_configs?select=record_id,tier_columns,tiers,modal_column_id,payout_column_id&entity=eq.catalog_plan`, { headers: apiHeaders }),
-        fetcher(`${url}/rest/v1/catalog_tier_configs?select=record_id,tier_columns,tiers,modal_column_id,payout_column_id&entity=eq.reward_plan`, { headers: apiHeaders }),
+        fetcher(`${url}/rest/v1/catalog_tier_configs?select=record_id,tier_columns,tiers,modal_column_id&entity=eq.catalog_plan`, { headers: apiHeaders }),
+        fetcher(`${url}/rest/v1/catalog_tier_configs?select=record_id,tier_columns,tiers,modal_column_id&entity=eq.reward_plan`, { headers: apiHeaders }),
       ]);
       if (![payersResponse, plansResponse, rewardsResponse, linksResponse, planTiersResponse, rewardTiersResponse].every((response) => response.ok)) {
         return reply(500, { error: "Data katalog tidak dapat dimuatkan." });
@@ -143,10 +146,18 @@ export async function handleRequest(request, env, fetcher = fetch) {
         return reply(500, { error: "Data katalog dan jadual tier tidak dapat dibaca." });
       }
       const planTierMap = new Map(planTiers.map((config) => [config.record_id, {
-        columns: config.tier_columns, tiers: config.tiers, modalColumnId: config.modal_column_id, payoutColumnId: config.payout_column_id,
+        columns: config.tier_columns, tiers: config.tiers.map((tier) => ({
+          ...tier, payoutTotal: payoutTotal({
+            columns: config.tier_columns, modalColumnId: config.modal_column_id,
+          }, tier),
+        })), modalColumnId: config.modal_column_id,
       }]));
       const rewardTierMap = new Map(rewardTiers.map((config) => [config.record_id, {
-        columns: config.tier_columns, tiers: config.tiers, modalColumnId: config.modal_column_id, payoutColumnId: config.payout_column_id,
+        columns: config.tier_columns, tiers: config.tiers.map((tier) => ({
+          ...tier, payoutTotal: payoutTotal({
+            columns: config.tier_columns, modalColumnId: config.modal_column_id,
+          }, tier),
+        })), modalColumnId: config.modal_column_id,
       }]));
       const planIdsByReward = new Map();
       for (const link of links) {

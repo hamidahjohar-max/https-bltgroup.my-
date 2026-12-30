@@ -191,7 +191,7 @@
             </section>
             <section class="catalog-panel" aria-labelledby="add-plan-title" data-catalog-management>
               <h2 id="add-plan-title">TAMBAH PLAN</h2>
-              <p>Tambah lajur amaun dan baris tier. Pilih lajur modal dan payout.</p>
+              <p>Tambah lajur amaun dan baris tier. Jumlah PO dikira automatik dengan menjumlahkan semua lajur selain MODAL.</p>
               <form id="catalog-plan-form">
                 <input id="catalog-plan-id" type="hidden" />
                 <div class="catalog-form-grid">
@@ -215,12 +215,11 @@
                 <div class="tier-builder-heading">
                   <div>
                     <h3>JADUAL TIER</h3>
-                    <p>Pilih lajur modal dan, jika tersedia, lajur payout. Plan tanpa payout belum boleh digunakan untuk laporan payout.</p>
+                    <p>Jumlah PO ialah jumlah automatik semua lajur selain MODAL (contohnya Imbuhan + One-Off RBO).</p>
                   </div>
                   <div class="tier-builder-actions">
                     <button class="light-button" type="button" data-add-tier-column>＋ Lajur</button>
                     <button class="light-button" type="button" data-add-tier-row>＋ Tier</button>
-                    <button class="light-button" type="button" data-clear-payout>Kosongkan pilihan payout</button>
                   </div>
                 </div>
                 <div class="tier-builder-table-wrap">
@@ -275,12 +274,11 @@
                   <div class="tier-builder-heading">
                     <div>
                       <h3>JADUAL TIER</h3>
-                      <p>Pilih lajur modal dan, jika tersedia, lajur payout. Plan tanpa payout belum boleh digunakan untuk laporan payout.</p>
+                      <p>Jumlah PO ialah jumlah automatik semua lajur selain MODAL (contohnya Imbuhan + One-Off RBO).</p>
                     </div>
                     <div class="tier-builder-actions">
                       <button class="light-button" type="button" data-add-tier-column>＋ Lajur</button>
                       <button class="light-button" type="button" data-add-tier-row>＋ Tier</button>
-                      <button class="light-button" type="button" data-clear-payout>Kosongkan pilihan payout</button>
                     </div>
                   </div>
                   <div class="tier-builder-table-wrap">

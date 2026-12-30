@@ -8,10 +8,17 @@ const env = {
 };
 const id = "12345678-1234-4234-8234-123456789abc";
 const tierConfig = {
-  columns: [{ id: "amount-1", label: "Modal" }, { id: "amount-2", label: "Tab 1" }],
-  tiers: [{ id: "tier-1", amounts: { "amount-1": "50", "amount-2": "500,000" }, additionalReward: "Hadiah A, Hadiah B" }],
+  columns: [
+    { id: "amount-1", label: "Modal" },
+    { id: "amount-2", label: "Imbuhan" },
+    { id: "amount-3", label: "One-Off RBO" },
+  ],
+  tiers: [{
+    id: "tier-1",
+    amounts: { "amount-1": "50", "amount-2": "8,000,000", "amount-3": "300,000" },
+    additionalReward: "Hadiah A, Hadiah B",
+  }],
   modalColumnId: "amount-1",
-  payoutColumnId: "amount-2",
 };
 const json = (body, status = 200) => Response.json(body, { status });
 const request = (body, token = "user-token") => new Request("https://example.com", {
@@ -65,13 +72,33 @@ test("campaign admins can list catalog data", async () => {
   assert.deepEqual(await result.json(), { payers: [{ id, name: "Billion" }], catalogPlans: [], rewardPlans: [] });
 });
 
-test("payout capability is reported only when the migration is available", async () => {
+test("catalog reports computed tier-total support", async () => {
   const api = mockApi();
   const response = await handleRequest(request({ action: "capabilities" }), env, api.fetcher);
-  assert.deepEqual(await response.json(), { catalog: true, payoutColumn: true });
-  const unavailable = (url, options) => url.includes("select=payout_column_id&limit=1")
-    ? json({ error: "missing column" }, 400) : api.fetcher(url, options);
-  assert.equal((await handleRequest(request({ action: "capabilities" }), env, unavailable)).status, 503);
+  assert.deepEqual(await response.json(), { catalog: true, tierTotals: true });
+});
+
+test("catalog payout total is calculated from all non-modal columns", async () => {
+  const api = mockApi();
+  const decimalTier = {
+    id: "tier-decimal",
+    amounts: { "amount-1": "100", "amount-2": "0.25", "amount-3": "0.75" },
+    additionalReward: "",
+  };
+  const fetcher = async (url, options) => {
+    if (url.includes("/catalog_plans?")) return json([
+      { id, payer_id: id, name: "RBO SI", starts_on: null, ends_on: null },
+    ]);
+    if (url.includes("entity=eq.catalog_plan")) return json([{
+      record_id: id, tier_columns: tierConfig.columns, tiers: [...tierConfig.tiers, decimalTier],
+      modal_column_id: tierConfig.modalColumnId,
+    }]);
+    return api.fetcher(url, options);
+  };
+  const response = await handleRequest(request({ action: "list" }), env, fetcher);
+  const data = await response.json();
+  assert.equal(data.catalogPlans[0].tier_config.tiers[0].payoutTotal, "8,300,000");
+  assert.equal(data.catalogPlans[0].tier_config.tiers[1].payoutTotal, "1");
 });
 
 test("listing reward plans includes their catalog plan relationships", async () => {
@@ -94,13 +121,15 @@ test("listing catalog plans includes saved tier configuration", async () => {
     if (url.includes("entity=eq.catalog_plan")) return json([{
       record_id: id, tier_columns: tierConfig.columns, tiers: tierConfig.tiers,
       modal_column_id: tierConfig.modalColumnId,
-      payout_column_id: tierConfig.payoutColumnId,
     }]);
     return api.fetcher(url, options);
   };
   const result = await handleRequest(request({ action: "list" }), env, fetcher);
   assert.equal(result.status, 200);
-  assert.deepEqual((await result.json()).catalogPlans[0].tier_config, tierConfig);
+  assert.deepEqual((await result.json()).catalogPlans[0].tier_config, {
+    ...tierConfig,
+    tiers: [{ ...tierConfig.tiers[0], payoutTotal: "8,300,000" }],
+  });
 });
 
 test("saving a reward plan sends its tier table and catalog relationships atomically", async () => {
@@ -119,45 +148,47 @@ test("saving a reward plan sends its tier table and catalog relationships atomic
     },
     p_actor_id: id,
     p_tier_config: {
-      columns: tierConfig.columns, tiers: [{ ...tierConfig.tiers[0], amounts: { "amount-1": "50", "amount-2": "500,000" } }],
+      columns: tierConfig.columns, tiers: tierConfig.tiers,
       modalColumnId: "amount-1",
-      payoutColumnId: "amount-2",
+      payoutColumnId: null,
     },
   });
 });
 
-test("payout must refer to an existing column and legacy plans may omit it", () => {
-  assert.equal(validateTierConfig({ ...tierConfig, payoutColumnId: "missing" }), null);
-  assert.equal(validateTierConfig({ ...tierConfig, payoutColumnId: 12 }), null);
-  assert.equal(validateTierConfig({ ...tierConfig, payoutColumnId: null }).payoutColumnId, null);
-  const { payoutColumnId, ...legacyConfig } = tierConfig;
-  assert.deepEqual(validateTierConfig(legacyConfig), legacyConfig);
-});
-
-test("catalog access fails closed if the payout migration is missing", async () => {
-  const api = mockApi();
-  const fetcher = (url, options) => url.includes("select=payout_column_id&limit=1")
-    ? json({ error: "missing column" }, 400) : api.fetcher(url, options);
-  const result = await handleRequest(request({ action: "list" }), env, fetcher);
-  assert.equal(result.status, 503);
+test("tier validation clears obsolete per-column payout selection", () => {
+  assert.deepEqual(validateTierConfig({ ...tierConfig, payoutColumnId: "obsolete-id" }), {
+    ...tierConfig, payoutColumnId: null,
+  });
 });
 
 test("tier tables require unique columns, valid amounts and a positive selected modal", () => {
   assert.ok(validateTierConfig(tierConfig));
   assert.ok(validateTierConfig({
-    ...tierConfig, tiers: [{ ...tierConfig.tiers[0], amounts: { "amount-1": "1,000.50", "amount-2": "500" } }],
+    ...tierConfig, tiers: [{
+      ...tierConfig.tiers[0],
+      amounts: { "amount-1": "1,000.50", "amount-2": "500", "amount-3": "0" },
+    }],
   }));
   assert.equal(validateTierConfig({
-    ...tierConfig, tiers: [{ ...tierConfig.tiers[0], amounts: { "amount-1": "0,000.00", "amount-2": "500" } }],
+    ...tierConfig, tiers: [{
+      ...tierConfig.tiers[0],
+      amounts: { "amount-1": "0,000.00", "amount-2": "500", "amount-3": "0" },
+    }],
   }), null);
   assert.equal(validateTierConfig({
     ...tierConfig, columns: [tierConfig.columns[0], { ...tierConfig.columns[0] }],
   }), null);
   assert.equal(validateTierConfig({
-    ...tierConfig, tiers: [{ ...tierConfig.tiers[0], amounts: { "amount-1": "", "amount-2": "500" } }],
+    ...tierConfig, tiers: [{
+      ...tierConfig.tiers[0],
+      amounts: { "amount-1": "", "amount-2": "500", "amount-3": "0" },
+    }],
   }), null);
   assert.equal(validateTierConfig({
-    ...tierConfig, tiers: [{ ...tierConfig.tiers[0], amounts: { "amount-1": "0", "amount-2": "500" } }],
+    ...tierConfig, tiers: [{
+      ...tierConfig.tiers[0],
+      amounts: { "amount-1": "0", "amount-2": "500", "amount-3": "0" },
+    }],
   }), null);
 });
 

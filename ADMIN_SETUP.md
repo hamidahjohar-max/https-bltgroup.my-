@@ -30,9 +30,7 @@ Halaman admin boleh dibuka di `/admin.html`.
    `TS`, `TJ`, `LBO` dan `TZ` di bawah pembayar `VVIP`.
 5. Untuk menyimpan jadual tier, jalankan
    `supabase/migrations/20261228040000_catalog_tier_builder.sql`. Ia menyediakan
-   jadual tier untuk Katalog Plan dan Reward Plan. Kemudian jalankan
-   `supabase/migrations/20261229010000_catalog_payout_column.sql` sebelum deploy
-   function `manage-catalog` dan frontend baharu.
+   jadual tier untuk Katalog Plan dan Reward Plan.
 6. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
    `manage-admins`, dan deploy `manage-catalog`. Pastikan function boleh membaca
    nilai persekitaran Supabase yang sedia ada. Hanya selepas itu terbitkan
@@ -59,11 +57,9 @@ Setiap perubahan katalog direkodkan dalam `admin_catalog_audit`. Katalog plan
 dipautkan kepada tepat satu pembayar, manakala Reward Plan mesti memautkan
 sekurang-kurangnya satu Katalog Plan daripada pembayar yang sama. Rekod katalog belum boleh
 dipadam. Jadual tier menyimpan lajur amaun, baris tier dan satu lajur modal yang
-dipilih. Ganjaran tambahan yang disimpan sebelum ini dikekalkan, tetapi tidak
-dipaparkan atau boleh diedit dalam jadual.
-Lajur payout boleh dipilih secara berasingan bagi Katalog Plan dan Reward Plan.
-Plan lama tidak dipilih secara automatik: semak dan tetapkan payout bagi setiap
-plan yang akan digunakan untuk laporan. Fungsi import dan laporan belum dibina.
+dipilih. Jumlah PO dikira dengan menjumlahkan semua lajur berangka selain modal.
+Ganjaran tambahan yang disimpan sebelum ini dikekalkan, tetapi tidak dipaparkan
+atau boleh diedit dalam jadual. Fungsi import dan laporan ahli belum dibina.
 
 Jadual ahli, pembelian, kempen, penyata bank dan penguatkuasaan akses pada data
 tersebut belum dibina. Jangan masukkan data ahli sebenar sehingga RLS, kebenaran
