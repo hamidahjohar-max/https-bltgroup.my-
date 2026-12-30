@@ -130,7 +130,7 @@ export async function handleRequest(request, env, fetcher = fetch) {
     if (body.action === "list") {
       const [payersResponse, plansResponse, rewardsResponse, linksResponse, planTiersResponse, rewardTiersResponse] = await Promise.all([
         fetcher(`${url}/rest/v1/catalog_payers?select=id,name&order=name.asc`, { headers: apiHeaders }),
-        fetcher(`${url}/rest/v1/catalog_plans?select=id,payer_id,name,starts_on,ends_on&order=name.asc`, { headers: apiHeaders }),
+        fetcher(`${url}/rest/v1/catalog_plans?select=id,payer_id,name,starts_on,ends_on,is_active&order=name.asc`, { headers: apiHeaders }),
         fetcher(`${url}/rest/v1/reward_plans?select=id,payer_id,name,starts_on,ends_on&order=name.asc`, { headers: apiHeaders }),
         fetcher(`${url}/rest/v1/reward_plan_catalog_plans?select=reward_plan_id,catalog_plan_id`, { headers: apiHeaders }),
         fetcher(`${url}/rest/v1/catalog_tier_configs?select=record_id,tier_columns,tiers,modal_column_id&entity=eq.catalog_plan`, { headers: apiHeaders }),
@@ -177,6 +177,52 @@ export async function handleRequest(request, env, fetcher = fetch) {
       });
     }
 
+    const lifecycleActions = [
+      "set-catalog-plan-status", "set-catalog-plan-category", "delete-catalog-plan", "delete-payer",
+    ];
+    if (lifecycleActions.includes(body.action)) {
+      if (typeof body.id !== "string" || !uuid.test(body.id) ||
+          (body.action === "set-catalog-plan-status" && typeof body.isActive !== "boolean") ||
+          (body.action === "set-catalog-plan-category" &&
+            (typeof body.categoryId !== "string" || !uuid.test(body.categoryId)))) {
+        return reply(400, { error: "Rekod atau status plan tidak sah." });
+      }
+      const mutation = await fetcher(`${url}/rest/v1/rpc/manage_catalog_lifecycle`, {
+        method: "POST",
+        headers: { ...apiHeaders, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          p_action: body.action,
+          p_record_id: body.id,
+          p_actor_id: user.id,
+          p_is_active: body.isActive ?? null,
+          p_category_id: body.categoryId ?? null,
+        }),
+      });
+      if (!mutation.ok) {
+        const detail = await responseJson(mutation);
+        if (detail?.code === "23503" && detail?.message === "PLAN_LINKED_TO_CAMPAIGN") {
+          return reply(409, { error: "Plan ini masih digunakan oleh kempen. Nyahpaut kempen sebelum memadamnya." });
+        }
+        if (detail?.code === "23503" && detail?.message === "CATEGORY_IN_USE") {
+          return reply(409, { error: "Kategori ini masih digunakan oleh plan atau kempen." });
+        }
+        if (detail?.code === "23503") {
+          return reply(409, { error: "Semak kategori dan pautan kempen sebelum mengubah plan ini." });
+        }
+        if (detail?.code === "P0002") return reply(404, { error: "Rekod tidak ditemui." });
+        if (detail?.code === "22023" || detail?.code === "22P02") {
+          return reply(400, { error: "Maklumat katalog tidak sah." });
+        }
+        console.error("manage-catalog lifecycle failed:", detail?.message || mutation.status);
+        return reply(500, { error: "Perubahan katalog tidak dapat disimpan." });
+      }
+      const result = await responseJson(mutation);
+      if (!result || typeof result.id !== "string") {
+        return reply(500, { error: "Perubahan berjaya tetapi ID rekod tidak dapat dibaca." });
+      }
+      return reply(200, { id: result.id });
+    }
+
     const fields = {
       "save-payer": ["name"],
       "save-catalog-plan": ["name", "payerId", "startsOn", "endsOn"],
@@ -204,8 +250,13 @@ export async function handleRequest(request, env, fetcher = fetch) {
     if (body.action !== "save-payer") {
       if (typeof payload.payerId !== "string" || !uuid.test(payload.payerId) ||
           !validDate(payload.startsOn) || !validDate(payload.endsOn) ||
+          (body.action === "save-catalog-plan" && !payload.startsOn) ||
           (payload.startsOn && payload.endsOn && payload.endsOn < payload.startsOn)) {
-        return reply(400, { error: "Pembayar atau julat tarikh tidak sah." });
+        return reply(400, {
+          error: body.action === "save-catalog-plan" && !payload.startsOn
+            ? "Tarikh buka plan wajib diisi."
+            : "Kategori atau julat tarikh tidak sah.",
+        });
       }
       if (body.action === "save-reward-plan" &&
           (!Array.isArray(payload.catalogPlanIds) || payload.catalogPlanIds.length < 1 ||
@@ -234,6 +285,9 @@ export async function handleRequest(request, env, fetcher = fetch) {
       if (detail?.code === "23505") return reply(409, { error: "Nama ini sudah digunakan." });
       if (detail?.code === "23503") return reply(400, { error: "Semak pembayar dan Katalog Plan yang dipilih." });
       if (detail?.code === "P0002") return reply(404, { error: "Rekod tidak ditemui." });
+      if (detail?.message === "START_DATE_REQUIRED") {
+        return reply(400, { error: "Tarikh buka plan wajib diisi." });
+      }
       if (detail?.code === "22023" || detail?.code === "22P02") {
         return reply(400, { error: "Maklumat katalog tidak sah." });
       }

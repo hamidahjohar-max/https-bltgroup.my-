@@ -36,6 +36,7 @@ function mockApi(role = "campaign_admin") {
     if (url.includes("/rpc/admin_catalog_ready")) return json(true);
     if (url.includes("/rpc/manage_catalog_record")) return json({ id });
     if (url.includes("/rpc/manage_catalog_record_with_tiers")) return json({ id });
+    if (url.includes("/rpc/manage_catalog_lifecycle")) return json({ id });
     if (url.includes("/catalog_payers?")) return json([{ id, name: "Billion" }]);
     if (url.includes("/catalog_plans?")) return json([]);
     if (url.includes("/reward_plans?")) return json([]);
@@ -58,11 +59,17 @@ test("catalog access is denied to unrelated admin roles", async () => {
 test("finance can list catalog plans but cannot change them", async () => {
   const api = mockApi("finance_controller");
   assert.equal((await handleRequest(request({ action: "list" }), env, api.fetcher)).status, 200);
-  for (const action of ["save-payer", "save-catalog-plan", "save-reward-plan"]) {
-    const response = await handleRequest(request({ action, name: "Plan", payerId: id, tierConfig }), env, api.fetcher);
+  for (const action of [
+    "save-payer", "save-catalog-plan", "save-reward-plan",
+    "set-catalog-plan-status", "set-catalog-plan-category", "delete-catalog-plan", "delete-payer",
+  ]) {
+    const response = await handleRequest(request({
+      action, id, isActive: false, categoryId: id, name: "Plan", payerId: id, tierConfig,
+    }), env, api.fetcher);
     assert.equal(response.status, 403);
   }
   assert.equal(api.calls.some((call) => call.url.includes("/rpc/manage_catalog_record")), false);
+  assert.equal(api.calls.some((call) => call.url.includes("/rpc/manage_catalog_lifecycle")), false);
 });
 
 test("campaign admins can list catalog data", async () => {
@@ -132,6 +139,52 @@ test("listing catalog plans includes saved tier configuration", async () => {
   });
 });
 
+test("listing catalog plans includes their manually managed status", async () => {
+  const api = mockApi();
+  const requestedUrls = [];
+  const fetcher = async (url, options) => {
+    requestedUrls.push(url);
+    if (url.includes("/catalog_plans?")) return json([{
+      id, payer_id: id, name: "Plan", starts_on: null, ends_on: null, is_active: false,
+    }]);
+    return api.fetcher(url, options);
+  };
+  const result = await handleRequest(request({ action: "list" }), env, fetcher);
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).catalogPlans[0].is_active, false);
+  assert.ok(requestedUrls.some((url) => url.includes("select=id,payer_id,name,starts_on,ends_on,is_active")));
+});
+
+test("catalog lifecycle actions are validated and sent to the privileged RPC", async () => {
+  const api = mockApi();
+  const status = await handleRequest(request({
+    action: "set-catalog-plan-status", id, isActive: false,
+  }), env, api.fetcher);
+  assert.equal(status.status, 200);
+  const mutation = api.calls.find((call) => call.url.includes("/rpc/manage_catalog_lifecycle"));
+  assert.deepEqual(JSON.parse(mutation.options.body), {
+    p_action: "set-catalog-plan-status", p_record_id: id, p_actor_id: id,
+    p_is_active: false, p_category_id: null,
+  });
+
+  const invalidApi = mockApi();
+  const invalid = await handleRequest(request({
+    action: "set-catalog-plan-status", id, isActive: "false",
+  }), env, invalidApi.fetcher);
+  assert.equal(invalid.status, 400);
+  assert.equal(invalidApi.calls.some((call) => call.url.includes("/rpc/manage_catalog_lifecycle")), false);
+});
+
+test("deleting a category in use returns a conflict", async () => {
+  const api = mockApi();
+  const fetcher = async (url, options) => url.includes("/rpc/manage_catalog_lifecycle")
+    ? json({ code: "23503", message: "CATEGORY_IN_USE" }, 409)
+    : api.fetcher(url, options);
+  const response = await handleRequest(request({ action: "delete-payer", id }), env, fetcher);
+  assert.equal(response.status, 409);
+  assert.match((await response.json()).error, /masih digunakan/);
+});
+
 test("saving a reward plan sends its tier table and catalog relationships atomically", async () => {
   const api = mockApi();
   const result = await handleRequest(request({
@@ -193,6 +246,14 @@ test("tier tables require unique columns, valid amounts and a positive selected 
 });
 
 test("invalid dates and duplicate reward plan links are rejected before database access", async () => {
+  const missingStartDateApi = mockApi();
+  const missingStartDate = await handleRequest(request({
+    action: "save-catalog-plan", name: "Plan", payerId: id, endsOn: "2026-03-01", tierConfig,
+  }), env, missingStartDateApi.fetcher);
+  assert.equal(missingStartDate.status, 400);
+  assert.match((await missingStartDate.json()).error, /Tarikh buka plan wajib diisi/);
+  assert.equal(missingStartDateApi.calls.some((call) => call.url.includes("/rpc/manage_catalog_record")), false);
+
   const invalidDateApi = mockApi();
   const invalidDate = await handleRequest(request({
     action: "save-catalog-plan", name: "Plan", payerId: id,
@@ -225,7 +286,7 @@ test("reward plans require at least one linked catalog plan", async () => {
 test("plan saves cannot skip the tier configuration", async () => {
   const api = mockApi();
   const result = await handleRequest(request({
-    action: "save-catalog-plan", name: "Plan", payerId: id,
+    action: "save-catalog-plan", name: "Plan", payerId: id, startsOn: "2026-01-01",
   }), env, api.fetcher);
   assert.equal(result.status, 400);
   assert.equal(api.calls.some((call) => call.url.includes("/rpc/manage_catalog_record")), false);

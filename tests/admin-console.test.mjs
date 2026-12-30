@@ -62,7 +62,7 @@ test("a successful invitation clears the form and reports success", async () => 
   assert.equal(element("invite-form").resetCalled, true);
   assert.match(element("message").textContent, /Jemputan dihantar/);
 });
-test("catalog tabs switch between catalog and reward plan", async () => {
+test("catalog tabs switch between plan, campaign and settings panels", async () => {
   function tab(name) {
     return {
       dataset: { catalogTab: name },
@@ -71,10 +71,11 @@ test("catalog tabs switch between catalog and reward plan", async () => {
       addEventListener(_type, handler) { this.click = handler; }
     };
   }
-  const tabs = [tab("catalog"), tab("reward")];
+  const tabs = [tab("catalog"), tab("campaign"), tab("settings")];
   const panels = [
     { dataset: { catalogPanel: "catalog" }, hidden: false },
-    { dataset: { catalogPanel: "reward" }, hidden: true }
+    { dataset: { catalogPanel: "campaign" }, hidden: true },
+    { dataset: { catalogPanel: "settings" }, hidden: true },
   ];
   const document = {
     body: { classList: { toggle() {} } },
@@ -89,12 +90,15 @@ test("catalog tabs switch between catalog and reward plan", async () => {
   tabs[1].click();
   assert.equal(panels[0].hidden, true);
   assert.equal(panels[1].hidden, false);
+  assert.equal(panels[2].hidden, true);
   assert.equal(tabs[0].pressed, "false");
   assert.equal(tabs[1].pressed, "true");
 
-  tabs[0].click();
-  assert.equal(panels[0].hidden, false);
+  tabs[2].click();
+  assert.equal(panels[0].hidden, true);
   assert.equal(panels[1].hidden, true);
+  assert.equal(panels[2].hidden, false);
+  assert.equal(tabs[2].pressed, "true");
 });
 
 test("catalog remains hidden until the server confirms tier-total support", async () => {

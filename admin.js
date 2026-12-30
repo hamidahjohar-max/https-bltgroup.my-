@@ -379,9 +379,9 @@ if (!window.supabase) {
     }
     const cancel = (kind) => {
       const config = {
-        payer: { form: payerForm, id: "payer-id", submit: "payer-submit", cancel: "payer-cancel", label: "＋ Tambah Pembayar" },
+        payer: { form: payerForm, id: "payer-id", submit: "payer-submit", cancel: "payer-cancel", label: "＋ Tambah Kategori" },
         plan: { form: planForm, id: "catalog-plan-id", submit: "catalog-plan-submit", cancel: "catalog-plan-cancel", label: "＋ Tambah Plan" },
-        reward: { form: rewardForm, id: "reward-plan-id", submit: "reward-plan-submit", cancel: "reward-plan-cancel", label: "＋ Tambah Reward Plan" },
+        reward: { form: rewardForm, id: "reward-plan-id", submit: "reward-plan-submit", cancel: "reward-plan-cancel", label: "＋ Tambah Kempen" },
       }[kind];
       config.form.reset();
       $(config.id).value = "";
@@ -403,7 +403,7 @@ if (!window.supabase) {
       for (const id of ["catalog-plan-payer", "reward-plan-payer", "catalog-payer"]) {
         const select = $(id);
         const selected = select.value;
-        const allOption = id === "catalog-payer" ? "Semua Pembayar" : "Pilih pembayar";
+        const allOption = id === "catalog-payer" ? "Semua Kategori" : "Pilih kategori";
         select.replaceChildren();
         const empty = document.createElement("option");
         empty.value = "";
@@ -431,6 +431,18 @@ if (!window.supabase) {
         select.append(option);
       }
     }
+    function editCatalogPlan(plan, duplicate = false) {
+      $("catalog-plan-id").value = duplicate ? "" : plan.id;
+      $("catalog-plan-name").value = duplicate ? `${plan.name} - Salinan` : plan.name;
+      $("catalog-plan-start").value = plan.starts_on || "";
+      $("catalog-plan-end").value = plan.ends_on || "";
+      $("catalog-plan-payer").value = plan.payer_id;
+      renderTierBuilder("catalog-plan", plan.tier_config || defaultTierConfig());
+      $("catalog-plan-submit").textContent = duplicate ? "＋ Tambah Salinan" : "Simpan Plan";
+      $("catalog-plan-cancel").hidden = false;
+      document.querySelector('[data-catalog-tab="catalog"]').click();
+      $("catalog-plan-name").focus();
+    }
     function renderCatalog() {
       updatePayerOptions();
       updateRewardPlanOptions();
@@ -439,7 +451,7 @@ if (!window.supabase) {
       payerList.replaceChildren();
       if (!payers.length) {
         const empty = document.createElement("li");
-        empty.textContent = "Belum ada pembayar.";
+        empty.textContent = "Belum ada kategori.";
         payerList.append(empty);
       }
       for (const payer of payers) {
@@ -448,6 +460,7 @@ if (!window.supabase) {
         label.textContent = payer.name;
         const planCount = document.createElement("span");
         const count = plans.filter((plan) => plan.payer_id === payer.id).length;
+        const campaignCount = rewards.filter((reward) => reward.payer_id === payer.id).length;
         planCount.className = "payer-plan-count";
         planCount.textContent = `${count} plan`;
         const edit = document.createElement("button");
@@ -457,11 +470,24 @@ if (!window.supabase) {
         edit.addEventListener("click", () => {
           $("payer-id").value = payer.id;
           $("payer-name").value = payer.name;
-          $("payer-submit").textContent = "Simpan Pembayar";
+          $("payer-submit").textContent = "Simpan Kategori";
           $("payer-cancel").hidden = false;
           $("payer-name").focus();
         });
-        item.append(label, planCount, edit);
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "category-remove-button";
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", `Padam kategori ${payer.name}`);
+        remove.disabled = count + campaignCount > 0;
+        remove.title = remove.disabled
+          ? "Kategori hanya boleh dipadam apabila tiada plan atau kempen menggunakannya."
+          : "Padam kategori";
+        remove.addEventListener("click", () => {
+          if (!window.confirm(`Padam kategori "${payer.name}"?`)) return;
+          void runLifecycle("delete-payer", payer.id, {}, "Kategori berjaya dipadam.");
+        });
+        item.append(label, planCount, edit, remove);
         payerList.append(item);
       }
 
@@ -485,29 +511,80 @@ if (!window.supabase) {
       }
       for (const plan of visiblePlans) {
         const row = document.createElement("tr");
-        addCell(row, payerNames.get(plan.payer_id));
+        const categoryCell = document.createElement("td");
+        if (catalogRoles.includes(currentRole)) {
+          const category = document.createElement("select");
+          category.className = "inline-category-select";
+          category.setAttribute("aria-label", `Kategori untuk ${plan.name}`);
+          for (const payer of payers) {
+            const option = document.createElement("option");
+            option.value = payer.id;
+            option.textContent = payer.name;
+            option.selected = payer.id === plan.payer_id;
+            category.append(option);
+          }
+          category.addEventListener("change", async () => {
+            category.disabled = true;
+            const updated = await runLifecycle(
+              "set-catalog-plan-category", plan.id, { categoryId: category.value },
+              "Kategori plan berjaya dikemas kini."
+            );
+            if (!updated) category.value = plan.payer_id;
+            category.disabled = false;
+          });
+          categoryCell.append(category);
+        } else {
+          categoryCell.textContent = payerNames.get(plan.payer_id) || "—";
+        }
+        row.append(categoryCell);
         addCell(row, plan.name);
-        addCell(row, rewards.filter((reward) => reward.catalog_plan_ids.includes(plan.id)).map((reward) => reward.name).join(", "));
-        addCell(row, [plan.starts_on, plan.ends_on].filter(Boolean).join(" – "));
-        addCell(row, "Aktif");
+        const campaignCell = document.createElement("td");
+        const campaignNames = rewards
+          .filter((reward) => reward.catalog_plan_ids.includes(plan.id))
+          .map((reward) => reward.name);
+        campaignCell.textContent = campaignNames.join(", ") || "—";
+        row.append(campaignCell);
+        const recordCell = addCell(row, "—");
+        recordCell.title = "Kiraan ahli akan tersedia selepas modul ahli disambungkan.";
+        const statusCell = document.createElement("td");
+        const status = document.createElement(catalogRoles.includes(currentRole) ? "button" : "span");
+        status.className = `plan-status ${plan.is_active ? "is-active" : "is-inactive"}`;
+        status.textContent = plan.is_active ? "AKTIF" : "TIDAK AKTIF";
+        if (status.tagName === "BUTTON") {
+          status.type = "button";
+          status.setAttribute("aria-label", `Tukar status ${plan.name}`);
+          status.title = "Klik untuk tukar status";
+          status.addEventListener("click", () => {
+            void runLifecycle(
+              "set-catalog-plan-status", plan.id, { isActive: !plan.is_active },
+              "Status plan berjaya dikemas kini."
+            );
+          });
+        }
+        statusCell.append(status);
+        row.append(statusCell);
         const actions = document.createElement("td");
-        const edit = document.createElement("button");
-        edit.type = "button";
-        edit.className = "text-button";
-        edit.textContent = "Kemas kini";
-        edit.addEventListener("click", () => {
-          $("catalog-plan-id").value = plan.id;
-          $("catalog-plan-name").value = plan.name;
-          $("catalog-plan-start").value = plan.starts_on || "";
-          $("catalog-plan-end").value = plan.ends_on || "";
-          $("catalog-plan-payer").value = plan.payer_id;
-          renderTierBuilder("catalog-plan", plan.tier_config || defaultTierConfig());
-          $("catalog-plan-submit").textContent = "Simpan Plan";
-          $("catalog-plan-cancel").hidden = false;
-          document.querySelector('[data-catalog-tab="catalog"]').click();
-          $("catalog-plan-name").focus();
-        });
-        if (catalogRoles.includes(currentRole)) actions.append(edit);
+        if (catalogRoles.includes(currentRole)) {
+          const edit = document.createElement("button");
+          edit.type = "button";
+          edit.className = "text-button plan-row-action";
+          edit.textContent = "Kemas kini";
+          edit.addEventListener("click", () => editCatalogPlan(plan));
+          const duplicate = document.createElement("button");
+          duplicate.type = "button";
+          duplicate.className = "text-button plan-row-action";
+          duplicate.textContent = "Salin";
+          duplicate.addEventListener("click", () => editCatalogPlan(plan, true));
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "text-button plan-row-action plan-delete-action";
+          remove.textContent = "Padam";
+          remove.addEventListener("click", () => {
+            if (!window.confirm(`Padam plan "${plan.name}"?`)) return;
+            void runLifecycle("delete-catalog-plan", plan.id, {}, "Plan berjaya dipadam.");
+          });
+          actions.append(edit, duplicate, remove);
+        }
         row.append(actions);
         planList.append(row);
       }
@@ -519,7 +596,7 @@ if (!window.supabase) {
         const empty = document.createElement("td");
         empty.colSpan = 5;
         empty.className = "no-member-data";
-        empty.textContent = "Belum ada Reward Plan.";
+        empty.textContent = "Belum ada kempen plan.";
         row.append(empty);
         rewardList.append(row);
       }
@@ -528,7 +605,7 @@ if (!window.supabase) {
         addCell(row, reward.name);
         addCell(row, reward.catalog_plan_ids.map((id) => planNames.get(id)).filter(Boolean).join(", "));
         addCell(row, payerNames.get(reward.payer_id));
-        addCell(row, [reward.starts_on, reward.ends_on].filter(Boolean).join(" – ") || "Aktif");
+        addCell(row, [reward.starts_on, reward.ends_on].filter(Boolean).join(" – ") || "—");
         const actions = document.createElement("td");
         const edit = document.createElement("button");
         edit.type = "button";
@@ -545,9 +622,9 @@ if (!window.supabase) {
           for (const option of $("reward-plan-catalogs").options) {
             option.selected = reward.catalog_plan_ids.includes(option.value);
           }
-          $("reward-plan-submit").textContent = "Simpan Reward Plan";
+          $("reward-plan-submit").textContent = "Simpan Kempen";
           $("reward-plan-cancel").hidden = false;
-          document.querySelector('[data-catalog-tab="reward"]').click();
+          document.querySelector('[data-catalog-tab="campaign"]').click();
           $("reward-plan-name").focus();
         });
         if (catalogRoles.includes(currentRole)) actions.append(edit);
@@ -560,8 +637,89 @@ if (!window.supabase) {
       payers = data.payers;
       plans = data.catalogPlans;
       rewards = data.rewardPlans;
+      const activeCount = plans.filter((plan) => plan.is_active).length;
+      $("catalog-summary").textContent =
+        `${plans.length} plan · ${activeCount} aktif. Status AKTIF/TIDAK AKTIF ditetapkan secara manual.`;
       renderCatalog();
     }
+    async function runLifecycle(action, id, details, successText) {
+      try {
+        await manageCatalog({ action, id, ...details });
+      } catch (error) {
+        $("catalog-status").textContent = error.message;
+        return false;
+      }
+      try {
+        await loadCatalog();
+      } catch {
+        $("catalog-status").textContent = "Perubahan berjaya, tetapi senarai tidak dapat dimuat semula.";
+        return true;
+      }
+      $("catalog-status").textContent = successText;
+      return true;
+    }
+    function downloadCsv(filename, headers, rows) {
+      const cell = (value) => {
+        const raw = String(value ?? "");
+        const safe = /^[\u0000-\u0020]*[=+\-@]/.test(raw) ? `'${raw}` : raw;
+        return `"${safe.replaceAll('"', '""')}"`;
+      };
+      const csv = `\uFEFF${[headers, ...rows].map((row) => row.map(cell).join(",")).join("\r\n")}`;
+      const url = window.URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.click();
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 0);
+    }
+    const fileDate = () => new Date().toISOString().slice(0, 10);
+    $("catalog-export").addEventListener("click", () => {
+      const filterPayer = $("catalog-payer").value;
+      const search = $("catalog-search").value.trim().toLocaleLowerCase();
+      const visiblePlans = plans.filter((plan) =>
+        (!filterPayer || plan.payer_id === filterPayer) &&
+        (!search || plan.name.toLocaleLowerCase().includes(search)));
+      const payerNames = new Map(payers.map((payer) => [payer.id, payer.name]));
+      const planCampaigns = new Map(plans.map((plan) => [plan.id, rewards
+        .filter((campaign) => campaign.catalog_plan_ids.includes(plan.id))
+        .map((campaign) => campaign.name).join(" | ")]));
+      downloadCsv(`katalog-plan-${fileDate()}.csv`, [
+        "nama_kategori", "nama_plan", "tarikh_buka", "tarikh_tamat",
+        "status_aktif", "kempen", "jadual_tier_json",
+      ], visiblePlans.map((plan) => [
+        payerNames.get(plan.payer_id), plan.name, plan.starts_on, plan.ends_on,
+        plan.is_active ? "AKTIF" : "TIDAK AKTIF", planCampaigns.get(plan.id),
+        JSON.stringify(plan.tier_config || {}),
+      ]));
+      $("catalog-status").textContent = "Eksport Katalog Plan CSV telah dimuat turun.";
+    });
+    $("catalog-template").addEventListener("click", () => {
+      downloadCsv("templat-katalog-plan.csv", [
+        "nama_kategori", "nama_plan", "tarikh_buka", "tarikh_tamat",
+        "status_aktif", "jadual_tier_json",
+      ], []);
+      $("catalog-status").textContent = "Templat Katalog Plan CSV telah dimuat turun.";
+    });
+    $("campaign-export").addEventListener("click", () => {
+      const payerNames = new Map(payers.map((payer) => [payer.id, payer.name]));
+      const planNames = new Map(plans.map((plan) => [plan.id, plan.name]));
+      downloadCsv(`kempen-plan-${fileDate()}.csv`, [
+        "nama_kempen", "nama_kategori", "tarikh_buka", "tarikh_tamat",
+        "katalog_plan", "jadual_tier_json",
+      ], rewards.map((campaign) => [
+        campaign.name, payerNames.get(campaign.payer_id), campaign.starts_on, campaign.ends_on,
+        campaign.catalog_plan_ids.map((id) => planNames.get(id)).filter(Boolean).join(" | "),
+        JSON.stringify(campaign.tier_config || {}),
+      ]));
+      $("catalog-status").textContent = "Eksport Kempen Plan CSV telah dimuat turun.";
+    });
+    $("campaign-template").addEventListener("click", () => {
+      downloadCsv("templat-kempen-plan.csv", [
+        "nama_kempen", "nama_kategori", "tarikh_buka", "tarikh_tamat",
+        "katalog_plan", "jadual_tier_json",
+      ], []);
+      $("catalog-status").textContent = "Templat Kempen Plan CSV telah dimuat turun.";
+    });
     async function saveRecord(button, payload, kind, successText) {
       if (payload.tierConfig) {
         const config = payload.tierConfig;
@@ -603,7 +761,7 @@ if (!window.supabase) {
       event.preventDefault();
       void saveRecord($("payer-submit"), {
         action: "save-payer", id: $("payer-id").value || undefined, name: $("payer-name").value,
-      }, "payer", "Pembayar berjaya disimpan.");
+      }, "payer", "Kategori berjaya disimpan.");
     });
     planForm.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -622,7 +780,7 @@ if (!window.supabase) {
         startsOn: $("reward-plan-start").value, endsOn: $("reward-plan-end").value,
         catalogPlanIds: [...$("reward-plan-catalogs").selectedOptions].map((option) => option.value),
         tierConfig: readTierBuilder("reward-plan"),
-      }, "reward", "Reward Plan berjaya disimpan.");
+      }, "reward", "Kempen berjaya disimpan.");
     });
     $("payer-cancel").addEventListener("click", () => cancel("payer"));
     $("catalog-plan-cancel").addEventListener("click", () => cancel("plan"));
@@ -819,7 +977,7 @@ if (!window.supabase) {
         if (currentRefresh !== refreshNumber) return;
         $("catalog-content").hidden = false;
         $("catalog-status").textContent = canManageCatalog
-          ? "Jadual tier boleh disimpan bersama plan. Import, eksport dan templat belum tersedia."
+          ? "Kategori, kempen, status dan jadual tier boleh diurus. Eksport serta templat CSV tersedia; import belum tersedia."
           : "Anda boleh melihat senarai plan sahaja.";
       } catch (catalogError) {
         if (currentRefresh !== refreshNumber) return;
