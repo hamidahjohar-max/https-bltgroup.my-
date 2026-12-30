@@ -65,6 +65,15 @@ test("campaign admins can list catalog data", async () => {
   assert.deepEqual(await result.json(), { payers: [{ id, name: "Billion" }], catalogPlans: [], rewardPlans: [] });
 });
 
+test("payout capability is reported only when the migration is available", async () => {
+  const api = mockApi();
+  const response = await handleRequest(request({ action: "capabilities" }), env, api.fetcher);
+  assert.deepEqual(await response.json(), { catalog: true, payoutColumn: true });
+  const unavailable = (url, options) => url.includes("select=payout_column_id&limit=1")
+    ? json({ error: "missing column" }, 400) : api.fetcher(url, options);
+  assert.equal((await handleRequest(request({ action: "capabilities" }), env, unavailable)).status, 503);
+});
+
 test("listing reward plans includes their catalog plan relationships", async () => {
   const api = mockApi();
   const fetcher = async (url, options) => {

@@ -122,7 +122,7 @@ export async function handleRequest(request, env, fetcher = fetch) {
       return reply(503, { error: "Migrasi lajur payout katalog belum disediakan pada pangkalan data." });
     }
 
-    if (body.action === "capabilities") return reply(200, { catalog: true });
+    if (body.action === "capabilities") return reply(200, { catalog: true, payoutColumn: true });
 
     if (body.action === "list") {
       const [payersResponse, plansResponse, rewardsResponse, linksResponse, planTiersResponse, rewardTiersResponse] = await Promise.all([

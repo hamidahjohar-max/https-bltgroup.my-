@@ -777,6 +777,7 @@ if (!window.supabase) {
     $("invite-panel").hidden = admin.role !== "master_admin";
     const canManageCatalog = catalogRoles.includes(admin.role);
     const canViewCatalog = canManageCatalog || admin.role === "finance_controller";
+    $("catalog-content").hidden = true;
     const catalogNav = document.querySelector('[data-tab="plans"]');
     catalogNav.hidden = !canViewCatalog;
     document.querySelectorAll("[data-catalog-management]").forEach((section) => {
@@ -793,12 +794,18 @@ if (!window.supabase) {
       const loadCatalog = bindCatalog();
       try {
         const capabilities = await manageCatalog({ action: "capabilities" });
-        if (capabilities.catalog !== true) throw new Error("Modul katalog belum diaktifkan.");
+        if (currentRefresh !== refreshNumber) return;
+        if (capabilities.catalog !== true || capabilities.payoutColumn !== true) {
+          throw new Error("Katalog belum dikemas kini pada pelayan. Sila hubungi pentadbir.");
+        }
         if (loadCatalog) await loadCatalog();
+        if (currentRefresh !== refreshNumber) return;
+        $("catalog-content").hidden = false;
         $("catalog-status").textContent = canManageCatalog
           ? "Jadual tier boleh disimpan bersama plan. Import, eksport dan templat belum tersedia."
           : "Anda boleh melihat senarai plan sahaja.";
       } catch (catalogError) {
+        if (currentRefresh !== refreshNumber) return;
         $("catalog-status").textContent = catalogError.message;
       }
     }

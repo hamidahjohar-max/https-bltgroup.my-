@@ -62,7 +62,6 @@ test("a successful invitation clears the form and reports success", async () => 
   assert.equal(element("invite-form").resetCalled, true);
   assert.match(element("message").textContent, /Jemputan dihantar/);
 });
-
 test("catalog tabs switch between catalog and reward plan", async () => {
   function tab(name) {
     return {
@@ -97,3 +96,51 @@ test("catalog tabs switch between catalog and reward plan", async () => {
   assert.equal(panels[0].hidden, false);
   assert.equal(panels[1].hidden, true);
 });
+
+  test("catalog remains hidden until the server confirms payout support", async () => {
+    for (const [capabilities, visible] of [
+      [{ catalog: true }, false],
+      [{ catalog: true, payoutColumn: true }, true],
+    ]) {
+      const elements = new Map();
+      const element = (id) => {
+        if (!elements.has(id)) elements.set(id, {
+          hidden: true, value: "", textContent: "",
+          classList: { toggle() {} },
+          addEventListener() {},
+          querySelector() { return { disabled: false }; },
+          replaceChildren() {},
+        });
+        return elements.get(id);
+      };
+      const client = {
+        auth: {
+          getSession: async () => ({ data: { session: { user: { id: "master" } } }, error: null }),
+          onAuthStateChange() {},
+        },
+        from: () => ({ select: () => ({ eq: () => ({
+          maybeSingle: async () => ({ data: { name: "Master", role: "master_admin" }, error: null }),
+        }) }) }),
+        functions: {
+          invoke: async (name, { body }) => ({
+            data: name === "manage-catalog" ? capabilities :
+              body.action === "list" ? { admins: [] } : { roles: true },
+            error: null,
+          }),
+        },
+      };
+      const document = {
+        body: { classList: { toggle() {} } },
+        getElementById: element,
+        querySelectorAll: () => [],
+        querySelector: () => ({ hidden: true }),
+      };
+      runInNewContext(await readFile(new URL("../admin.js", import.meta.url), "utf8"), {
+        document, window: { supabase: { createClient: () => client } },
+        location: { hash: "" }, sessionStorage: { getItem: () => null, removeItem() {} },
+        URLSearchParams, setTimeout,
+      });
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(element("catalog-content").hidden, !visible);
+    }
+  });
