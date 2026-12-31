@@ -101,10 +101,64 @@ test("catalog tabs switch between plan, campaign and settings panels", async () 
   assert.equal(tabs[2].pressed, "true");
 });
 
-test("catalog remains hidden until the server confirms tier-total support", async () => {
+test("catalog preview renders saved tiers and only shows delete for master", async () => {
+  class Element {
+    constructor(tagName = "div") {
+      this.tagName = tagName.toUpperCase();
+      this.children = [];
+      this.attributes = {};
+      this._text = "";
+    }
+    set textContent(value) { this._text = value; this.children = []; }
+    get textContent() { return this._text + this.children.map((child) => child.textContent).join(""); }
+    append(...children) { this.children.push(...children); }
+    replaceChildren(...children) { this._text = ""; this.children = children; }
+    setAttribute(name, value) { this.attributes[name] = value; }
+    addEventListener(type, handler) { this[type] = handler; }
+  }
+  const elements = new Map();
+  const element = (id) => {
+    if (!elements.has(id)) elements.set(id, new Element());
+    return elements.get(id);
+  };
+  const document = {
+    body: { classList: { toggle() {} } },
+    getElementById: element,
+    createElement: (tag) => new Element(tag),
+    querySelectorAll: () => [],
+  };
+  const context = { document, window: {} };
+  runInNewContext(await readFile(new URL("../admin.js", import.meta.url), "utf8"), context);
+  const plan = {
+    id: "p1", name: "RBO SI", payer_id: "c1", starts_on: "2026-10-01",
+    ends_on: null, is_active: true,
+    tier_config: {
+      columns: [{ id: "modal", label: "Modal" }, { id: "reward", label: "Imbuhan" }],
+      modalColumnId: "modal",
+      tiers: [{ amounts: { modal: "50", reward: "8,300,000" }, payoutTotal: "8,300,000", additionalReward: "Hadiah" }],
+    },
+  };
+  const options = {
+    plans: [plan], payers: [{ id: "c1", name: "BILLION" }], selectedId: null,
+    canEdit: true, canDelete: false, onSelect() {}, onEdit() {}, onDelete() {},
+  };
+  assert.equal(context.renderCatalogPreview(options), "p1");
+  assert.match(element("catalog-preview-detail").textContent, /8,300,000/);
+  assert.match(element("catalog-preview-detail").textContent, /Hadiah/);
+  assert.match(element("catalog-preview-detail").textContent, /Tidak ditetapkan/);
+  assert.match(element("catalog-preview-detail").textContent, /Edit Plan/);
+  assert.doesNotMatch(element("catalog-preview-detail").textContent, /Padam Plan/);
+  context.renderCatalogPreview({ ...options, canDelete: true });
+  assert.match(element("catalog-preview-detail").textContent, /Padam Plan/);
+  context.renderCatalogPreview({ ...options, plans: [] });
+  assert.match(element("catalog-preview-detail").textContent, /Tiada plan/);
+});
+
+test("catalog remains hidden until the server confirms master-only deletion", async () => {
     for (const [capabilities, visible] of [
       [{ catalog: true }, false],
-      [{ catalog: true, tierTotals: true }, true],
+      [{ catalog: true, tierTotals: true }, false],
+      [{ catalog: true, tierTotals: true, masterOnlyDelete: true }, true],
     ]) {
       const elements = new Map();
       const element = (id) => {

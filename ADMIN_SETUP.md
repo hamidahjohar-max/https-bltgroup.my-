@@ -36,7 +36,10 @@ Halaman admin boleh dibuka di `/admin.html`.
 6. Jalankan `supabase/migrations/20261230010000_plan_catalog_workflow.sql` untuk
    status aktif manual, tindakan kategori/plan, dan audit perubahan tersebut.
    Jalankan migrasi ini selepas migrasi jadual tier dan payout.
-7. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
+7. Jalankan `supabase/migrations/20261230231000_catalog_master_delete.sql` untuk
+   menghadkan pemadaman plan dan kategori kepada master admin. Migrasi ini mesti
+   dijalankan selepas migrasi katalog dalam langkah 6.
+8. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
    `manage-admins`, dan deploy `manage-catalog`. Pastikan function boleh membaca
    nilai persekitaran Supabase yang sedia ada. Hanya selepas itu terbitkan
    perubahan frontend. Jika frontend diterbitkan dahulu, pengurusan katalog
@@ -56,10 +59,11 @@ Role `admin` ialah peranan lama, bukan pelantikan automatik kepada peranan bahar
 
 **Skop semasa:** pengurusan akaun admin serta Katalog Plan, kempen plan dan
 kategori tersedia. Kategori menggunakan rekod pembayar sedia ada dan dikekalkan tanpa
-mengubah data katalog terdahulu. Admin boleh menukar kategori dan status aktif
-plan secara manual, menyalin plan, serta memadam plan yang tidak dipautkan kepada
-kempen; kategori hanya boleh dipadam apabila tiada plan atau kempen
-menggunakannya. Tarikh buka wajib diisi untuk Katalog Plan; tarikh tutup pilihan.
+mengubah data katalog terdahulu. Master admin, super admin dan admin khas boleh
+menukar kategori dan status aktif plan secara manual serta menyalin plan. Hanya
+master admin boleh memadam plan yang tidak dipautkan kepada kempen atau kategori
+yang tidak digunakan oleh plan atau kempen. Tarikh buka wajib diisi untuk Katalog
+Plan; tarikh tutup pilihan.
 Eksport dan templat CSV tersedia, tetapi import belum tersedia.
 Kiraan rekod ahli belum dipaparkan kerana modul ahli belum disambungkan. Hanya
 master admin, super admin dan admin khas boleh mengurus katalog melalui Edge
@@ -70,8 +74,9 @@ dipautkan kepada tepat satu kategori, manakala kempen plan (Reward Plan dalam
 pangkalan data) mesti memautkan sekurang-kurangnya satu Katalog Plan daripada
 kategori yang sama. Jadual tier menyimpan lajur amaun, baris tier dan satu lajur modal yang
 dipilih. Jumlah PO dikira dengan menjumlahkan semua lajur berangka selain modal.
-Ganjaran tambahan yang disimpan sebelum ini dikekalkan, tetapi tidak dipaparkan
-atau boleh diedit dalam jadual. Fungsi import dan laporan ahli belum dibina.
+Paparan katalog menunjukkan jadual tier dan ganjaran tambahan sedia ada; ganjaran
+tambahan masih tidak boleh diedit dalam borang. Paparan ini hanya untuk admin,
+bukan portal ahli. Fungsi import dan laporan ahli belum dibina.
 
 Jadual ahli, pembelian, kempen, penyata bank dan penguatkuasaan akses pada data
 tersebut belum dibina. Jangan masukkan data ahli sebenar sehingga RLS, kebenaran

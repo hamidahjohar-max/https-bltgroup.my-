@@ -79,10 +79,22 @@ test("campaign admins can list catalog data", async () => {
   assert.deepEqual(await result.json(), { payers: [{ id, name: "Billion" }], catalogPlans: [], rewardPlans: [] });
 });
 
+test("master, super and campaign admins can edit catalog plans", async () => {
+  for (const role of ["master_admin", "super_admin", "campaign_admin"]) {
+    const api = mockApi(role);
+    const response = await handleRequest(request({
+      action: "save-catalog-plan", id, name: "Plan", payerId: id,
+      startsOn: "2026-01-01", tierConfig,
+    }), env, api.fetcher);
+    assert.equal(response.status, 200);
+    assert.ok(api.calls.some((call) => call.url.includes("/rpc/manage_catalog_record_with_tiers")));
+  }
+});
+
 test("catalog reports computed tier-total support", async () => {
   const api = mockApi();
   const response = await handleRequest(request({ action: "capabilities" }), env, api.fetcher);
-  assert.deepEqual(await response.json(), { catalog: true, tierTotals: true });
+  assert.deepEqual(await response.json(), { catalog: true, tierTotals: true, masterOnlyDelete: true });
 });
 
 test("catalog payout total is calculated from all non-modal columns", async () => {
@@ -175,8 +187,24 @@ test("catalog lifecycle actions are validated and sent to the privileged RPC", a
   assert.equal(invalidApi.calls.some((call) => call.url.includes("/rpc/manage_catalog_lifecycle")), false);
 });
 
+test("only master admin can delete plans and categories", async () => {
+  for (const role of ["super_admin", "campaign_admin", "finance_controller"]) {
+    const api = mockApi(role);
+    for (const action of ["delete-catalog-plan", "delete-payer"]) {
+      const response = await handleRequest(request({ action, id }), env, api.fetcher);
+      assert.equal(response.status, 403);
+    }
+    assert.equal(api.calls.some((call) => call.url.includes("/rpc/manage_catalog_lifecycle")), false);
+  }
+  const master = mockApi("master_admin");
+  for (const action of ["delete-catalog-plan", "delete-payer"]) {
+    const response = await handleRequest(request({ action, id }), env, master.fetcher);
+    assert.equal(response.status, 200);
+  }
+});
+
 test("deleting a category in use returns a conflict", async () => {
-  const api = mockApi();
+  const api = mockApi("master_admin");
   const fetcher = async (url, options) => url.includes("/rpc/manage_catalog_lifecycle")
     ? json({ code: "23503", message: "CATEGORY_IN_USE" }, 409)
     : api.fetcher(url, options);

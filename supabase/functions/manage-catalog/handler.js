@@ -116,6 +116,10 @@ export async function handleRequest(request, env, fetcher = fetch) {
     if (admins[0].role === "finance_controller" && !["capabilities", "list"].includes(body.action)) {
       return reply(403, { error: "Finance Controller hanya boleh melihat Katalog Plan." });
     }
+    if (["delete-catalog-plan", "delete-payer"].includes(body.action) &&
+        admins[0].role !== "master_admin") {
+      return reply(403, { error: "Hanya Master Admin boleh memadam plan atau kategori." });
+    }
 
     const ready = await fetcher(`${url}/rest/v1/rpc/admin_catalog_ready`, {
       method: "POST",
@@ -125,7 +129,9 @@ export async function handleRequest(request, env, fetcher = fetch) {
     if (!ready.ok || await responseJson(ready) !== true) {
       return reply(503, { error: "Modul katalog belum disediakan pada pangkalan data." });
     }
-    if (body.action === "capabilities") return reply(200, { catalog: true, tierTotals: true });
+    if (body.action === "capabilities") {
+      return reply(200, { catalog: true, tierTotals: true, masterOnlyDelete: true });
+    }
 
     if (body.action === "list") {
       const [payersResponse, plansResponse, rewardsResponse, linksResponse, planTiersResponse, rewardTiersResponse] = await Promise.all([
@@ -210,6 +216,9 @@ export async function handleRequest(request, env, fetcher = fetch) {
           return reply(409, { error: "Semak kategori dan pautan kempen sebelum mengubah plan ini." });
         }
         if (detail?.code === "P0002") return reply(404, { error: "Rekod tidak ditemui." });
+        if (detail?.code === "42501") {
+          return reply(403, { error: "Anda tidak mempunyai kebenaran untuk tindakan ini." });
+        }
         if (detail?.code === "22023" || detail?.code === "22P02") {
           return reply(400, { error: "Maklumat katalog tidak sah." });
         }

@@ -133,6 +133,122 @@ document.querySelectorAll("[data-catalog-tab]").forEach((tab) => {
   });
 });
 
+function renderCatalogPreview({ plans, payers, selectedId, canEdit, canDelete, onSelect, onEdit, onDelete }) {
+  const list = $("catalog-preview-list");
+  const detail = $("catalog-preview-detail");
+  list.replaceChildren();
+  detail.replaceChildren();
+  const selected = plans.find((plan) => plan.id === selectedId) || plans[0];
+  if (!selected) {
+    const empty = document.createElement("p");
+    empty.textContent = "Tiada plan sepadan atau belum ada plan.";
+    list.append(empty);
+    detail.textContent = "Tiada plan untuk dipaparkan.";
+    return null;
+  }
+  const payerNames = new Map(payers.map((payer) => [payer.id, payer.name]));
+  const date = (value) => value ? value.split("-").reverse().join("/") : "Tidak ditetapkan";
+  for (const plan of plans) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "catalog-preview-item";
+    button.setAttribute("aria-pressed", String(plan.id === selected.id));
+    const name = document.createElement("strong");
+    name.textContent = plan.name;
+    const status = document.createElement("span");
+    status.className = `plan-status ${plan.is_active ? "is-active" : "is-inactive"}`;
+    status.textContent = plan.is_active ? "AKTIF" : "TIDAK AKTIF";
+    const info = document.createElement("small");
+    info.textContent = `${date(plan.starts_on)} – ${date(plan.ends_on)} · ${payerNames.get(plan.payer_id) || "—"}`;
+    button.append(name, status, info);
+    button.addEventListener("click", () => onSelect(plan.id));
+    list.append(button);
+  }
+
+  const heading = document.createElement("h3");
+  heading.textContent = selected.name;
+  const status = document.createElement("span");
+  status.className = `plan-status ${selected.is_active ? "is-active" : "is-inactive"}`;
+  status.textContent = selected.is_active ? "AKTIF" : "TIDAK AKTIF";
+  const meta = document.createElement("p");
+  meta.className = "catalog-preview-meta";
+  meta.textContent = `Tarikh buka: ${date(selected.starts_on)} · Tarikh tutup: ${date(selected.ends_on)} · Kategori/Pembayar: ${payerNames.get(selected.payer_id) || "—"}`;
+  detail.append(heading, status, meta);
+
+  const config = selected.tier_config;
+  if (!config || !config.columns.length || !config.tiers.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "Jadual tier belum disediakan untuk plan ini.";
+    detail.append(empty);
+  } else {
+    const tableTitle = document.createElement("h4");
+    tableTitle.textContent = `JADUAL TIER · ${config.tiers.length} pilihan`;
+    const wrap = document.createElement("div");
+    wrap.className = "table-wrap";
+    const table = document.createElement("table");
+    table.className = "member-table catalog-preview-table";
+    const thead = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    const includeReward = config.tiers.some((tier) => tier.additionalReward);
+    for (const label of [
+      "TIER",
+      ...config.columns.map((column) =>
+        `${column.label}${column.id === config.modalColumnId ? " (MODAL)" : ""} (RM)`),
+      "JUMLAH PO (RM)",
+      ...(includeReward ? ["GANJARAN TAMBAHAN"] : []),
+    ]) {
+      const th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = label;
+      headRow.append(th);
+    }
+    thead.append(headRow);
+    const tbody = document.createElement("tbody");
+    config.tiers.forEach((tier, index) => {
+      const row = document.createElement("tr");
+      for (const value of [
+        `Tier ${index + 1}`,
+        ...config.columns.map((column) => tier.amounts[column.id]),
+        tier.payoutTotal,
+        ...(includeReward ? [tier.additionalReward] : []),
+      ]) {
+        const cell = document.createElement("td");
+        cell.textContent = value || "—";
+        row.append(cell);
+      }
+      tbody.append(row);
+    });
+    table.append(thead, tbody);
+    wrap.append(table);
+    detail.append(tableTitle, wrap);
+  }
+  const actions = document.createElement("div");
+  actions.className = "catalog-preview-actions";
+  if (canEdit) {
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "light-button";
+    edit.textContent = "Edit Plan";
+    edit.addEventListener("click", () => onEdit(selected));
+    const duplicate = document.createElement("button");
+    duplicate.type = "button";
+    duplicate.className = "light-button";
+    duplicate.textContent = "Salin Plan";
+    duplicate.addEventListener("click", () => onEdit(selected, true));
+    actions.append(edit, duplicate);
+  }
+  if (canDelete) {
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "light-button plan-delete-action";
+    remove.textContent = "Padam Plan";
+    remove.addEventListener("click", () => onDelete(selected));
+    actions.append(remove);
+  }
+  detail.append(actions);
+  return selected.id;
+}
+
 if (!window.supabase) {
   message("Pustaka log masuk tidak dapat dimuatkan. Semak sambungan internet dan muat semula.");
 } else {
@@ -225,6 +341,7 @@ if (!window.supabase) {
     let payers = [];
     let plans = [];
     let rewards = [];
+    let previewSelectedId = null;
     const tierBuilders = new Map();
     const payerForm = $("payer-form");
     const planForm = $("catalog-plan-form");
@@ -443,6 +560,23 @@ if (!window.supabase) {
       document.querySelector('[data-catalog-tab="catalog"]').click();
       $("catalog-plan-name").focus();
     }
+    function deleteCatalogPlan(plan) {
+      if (!window.confirm(`Padam plan "${plan.name}" secara kekal?`)) return;
+      void runLifecycle("delete-catalog-plan", plan.id, {}, "Plan berjaya dipadam.");
+    }
+    function updateCatalogPreview() {
+      const search = $("catalog-preview-search").value.trim().toLocaleLowerCase();
+      const status = $("catalog-preview-status").value;
+      const visiblePlans = plans.filter((plan) =>
+        (!search || plan.name.toLocaleLowerCase().includes(search)) &&
+        (!status || (status === "active" ? plan.is_active : !plan.is_active)));
+      previewSelectedId = renderCatalogPreview({
+        plans: visiblePlans, payers, selectedId: previewSelectedId,
+        canEdit: catalogRoles.includes(currentRole), canDelete: currentRole === "master_admin",
+        onSelect: (id) => { previewSelectedId = id; updateCatalogPreview(); },
+        onEdit: editCatalogPlan, onDelete: deleteCatalogPlan,
+      });
+    }
     function renderCatalog() {
       updatePayerOptions();
       updateRewardPlanOptions();
@@ -487,7 +621,8 @@ if (!window.supabase) {
           if (!window.confirm(`Padam kategori "${payer.name}"?`)) return;
           void runLifecycle("delete-payer", payer.id, {}, "Kategori berjaya dipadam.");
         });
-        item.append(label, planCount, edit, remove);
+        item.append(label, planCount, edit);
+        if (currentRole === "master_admin") item.append(remove);
         payerList.append(item);
       }
 
@@ -575,15 +710,15 @@ if (!window.supabase) {
           duplicate.className = "text-button plan-row-action";
           duplicate.textContent = "Salin";
           duplicate.addEventListener("click", () => editCatalogPlan(plan, true));
-          const remove = document.createElement("button");
-          remove.type = "button";
-          remove.className = "text-button plan-row-action plan-delete-action";
-          remove.textContent = "Padam";
-          remove.addEventListener("click", () => {
-            if (!window.confirm(`Padam plan "${plan.name}"?`)) return;
-            void runLifecycle("delete-catalog-plan", plan.id, {}, "Plan berjaya dipadam.");
-          });
-          actions.append(edit, duplicate, remove);
+          actions.append(edit, duplicate);
+          if (currentRole === "master_admin") {
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "text-button plan-row-action plan-delete-action";
+            remove.textContent = "Padam";
+            remove.addEventListener("click", () => deleteCatalogPlan(plan));
+            actions.append(remove);
+          }
         }
         row.append(actions);
         planList.append(row);
@@ -600,6 +735,7 @@ if (!window.supabase) {
         row.append(empty);
         rewardList.append(row);
       }
+      updateCatalogPreview();
       for (const reward of rewards) {
         const row = document.createElement("tr");
         addCell(row, reward.name);
@@ -788,6 +924,8 @@ if (!window.supabase) {
     $("reward-plan-payer").addEventListener("change", updateRewardPlanOptions);
     $("catalog-payer").addEventListener("change", renderCatalog);
     $("catalog-search").addEventListener("input", renderCatalog);
+    $("catalog-preview-search").addEventListener("input", updateCatalogPreview);
+    $("catalog-preview-status").addEventListener("change", updateCatalogPreview);
     for (const entity of ["catalog-plan", "reward-plan"]) {
       const builder = document.querySelector(`[data-tier-builder="${entity}"]`);
       renderTierBuilder(entity);
@@ -970,7 +1108,8 @@ if (!window.supabase) {
       try {
         const capabilities = await manageCatalog({ action: "capabilities" });
         if (currentRefresh !== refreshNumber) return;
-        if (capabilities.catalog !== true || capabilities.tierTotals !== true) {
+        if (capabilities.catalog !== true || capabilities.tierTotals !== true ||
+            capabilities.masterOnlyDelete !== true) {
           throw new Error("Katalog belum dikemas kini pada pelayan. Sila hubungi pentadbir.");
         }
         if (loadCatalog) await loadCatalog();
