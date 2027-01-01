@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0" />
     <title>Admin — Billion Tribe</title>
     <link rel="icon" href="billion-journey-logo.jpeg" type="image/jpeg" />
-    <link rel="stylesheet" href="admin.css?v=all-admin-font-202701011740" />
+    <link rel="stylesheet" href="admin.css?v=all-six-pages-202701011813" />
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
     <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@e965/xlsx@0.20.3/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
@@ -78,7 +78,7 @@
         </header>
         <div class="console-content">
           <section class="console-view" data-view="master-list" aria-labelledby="master-list-title">
-            <div class="dashboard-heading">
+            <div class="dashboard-heading console-page-heading">
               <div>
                 <div class="view-label" id="master-list-title">PENGURUSAN PEMBELIAN AHLI</div>
                 <h1 class="view-heading">Masterlist Ahli</h1>
@@ -393,8 +393,12 @@
             </dialog>
           </section>
           <section class="console-view catalog-view" data-view="plans" aria-labelledby="catalog-title" hidden>
-            <div class="view-label">PENGURUSAN KATALOG</div>
-            <h1 class="view-heading" id="catalog-title">Urus Plan &amp; Reward</h1>
+            <div class="console-page-heading">
+              <div>
+                <div class="view-label">PENGURUSAN KATALOG</div>
+                <h1 class="view-heading" id="catalog-title">Urus Plan &amp; Reward</h1>
+              </div>
+            </div>
             <p id="catalog-summary" class="catalog-notice">Memuatkan jumlah plan.</p>
             <p id="catalog-status" class="catalog-notice" role="status">Menyemak modul katalog.</p>
             <div id="catalog-content" hidden>
@@ -595,18 +599,31 @@
             </div>
           </section>
           <section class="console-view placeholder-view" data-view="member-access" hidden>
-            <div class="view-label">AKSES AHLI</div>
-            <h1 class="view-heading">Akses Ahli</h1>
+            <div class="console-page-heading">
+              <div>
+                <div class="view-label">PENGURUSAN AKSES AHLI</div>
+                <h1 class="view-heading">Akses Ahli</h1>
+              </div>
+            </div>
             <article class="placeholder-card"><h2>Akses portal ahli</h2><p>Pengurusan akses ahli belum disambungkan.</p></article>
           </section>
           <section class="console-view placeholder-view" data-view="trash" hidden>
-            <div class="view-label">KONSOL ADMIN</div>
-            <h1 class="view-heading">Tong Sampah</h1>
+            <div class="console-page-heading">
+              <div>
+                <div class="view-label">PENGURUSAN TONG SAMPAH</div>
+                <h1 class="view-heading">Tong Sampah</h1>
+              </div>
+            </div>
             <article class="placeholder-card"><h2>Rekod Dipadam</h2><p>Fungsi semakan rekod dipadam belum disediakan.</p></article>
           </section>
           <section class="console-view" data-view="admins" hidden>
+            <div class="console-page-heading">
+              <div>
+                <div class="view-label">PENGURUSAN AKAUN ADMIN</div>
+                <h1 class="view-heading">Akaun Admin</h1>
+              </div>
+            </div>
             <div id="master-section" hidden>
-              <div class="view-label">AKAUN ADMIN</div>
               <div class="admin-management-grid">
                 <section class="panel management-panel" aria-labelledby="admin-list-title">
                   <h2 id="admin-list-title">Senarai admin</h2>
@@ -639,8 +656,12 @@
             <div id="admin-access-note" class="placeholder-card" hidden>Pengurusan akaun admin hanya tersedia kepada master dan super admin.</div>
           </section>
           <section class="console-view placeholder-view" data-view="activity" hidden>
-            <div class="view-label">KONSOL ADMIN</div>
-            <h1 class="view-heading">Log Aktiviti</h1>
+            <div class="console-page-heading">
+              <div>
+                <div class="view-label">LOG AKTIVITI</div>
+                <h1 class="view-heading">Log Aktiviti</h1>
+              </div>
+            </div>
             <article class="placeholder-card"><h2>Aktiviti admin</h2><p>Log aktiviti akan tersedia selepas audit log disediakan.</p></article>
           </section>
           <p class="privacy-note">Maklumat ahli hanya untuk pengguna yang diberi akses. Jangan berkongsi akaun admin.</p>

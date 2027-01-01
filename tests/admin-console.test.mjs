@@ -3,6 +3,16 @@ import { runInNewContext } from "node:vm";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
+test("all six admin views use the same compact page heading", async () => {
+  const html = await readFile(new URL("../admin.html", import.meta.url), "utf8");
+  const css = await readFile(new URL("../admin.css", import.meta.url), "utf8");
+
+  assert.equal((html.match(/class="[^"]*\bconsole-page-heading\b/g) || []).length, 6);
+  assert.match(html, /data-view="admins"[\s\S]*?PENGURUSAN AKAUN ADMIN[\s\S]*?<h1 class="view-heading">Akaun Admin<\/h1>/);
+  assert.match(css, /console-page-heading \.view-label[\s\S]*?font: 800 22px/);
+  assert.match(css, /console-page-heading \.view-heading[\s\S]*?font: 700 28px/);
+});
+
 test("a successful invitation clears the form and reports success", async () => {
   const handlers = {};
   const elements = new Map();
@@ -251,17 +261,17 @@ test("dashboard uses the top navigation and member controls", async () => {
   assert.match(html, /<span>TONG<br \/>SAMPAH<\/span>/);
   assert.match(html, /<span>AKAUN<br \/>ADMIN<\/span>/);
   assert.match(html, /<span>LOG<br \/>AKTIVITI<\/span>/);
-  assert.match(html, /class="dashboard-heading"/);
+  assert.match(html, /class="dashboard-heading console-page-heading"/);
   assert.doesNotMatch(html, /BLT Cloud CRM/);
   assert.match(html, /id="master-list-title">PENGURUSAN PEMBELIAN AHLI<\/div>/);
   assert.match(html, /PENGURUSAN PEMBELIAN AHLI[\s\S]*?<h1 class="view-heading">Masterlist Ahli<\/h1>/);
-  assert.match(html, /class="dashboard-heading"[\s\S]*?class="display-row"/);
+  assert.match(html, /class="dashboard-heading console-page-heading"[\s\S]*?class="display-row"/);
   assert.match(html, /class="display-row"[\s\S]*?id="display-settings-toggle"/);
   assert.match(html, /id="member-purchase"/);
   assert.match(html, /<\/div>\s*<div class="member-actions">/);
   assert.doesNotMatch(html, /Sandaran Penuh/);
   assert.doesNotMatch(html, /<div class="member-actions">[\s\S]*?Sandaran Penuh/);
-  assert.match(html, /class="dashboard-heading"/);
+  assert.match(html, /class="dashboard-heading console-page-heading"/);
 });
 
 test("plan and reward forms identify payers as Pembayar", async () => {
