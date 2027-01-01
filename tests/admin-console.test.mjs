@@ -126,7 +126,45 @@ test("catalog navigation switches between plan and reward groups and their subpa
   assert.equal(tabs[2].pressed, "true");
 });
 
-test("catalog preview renders saved tiers and only shows delete for master", async () => {
+test("single-row catalog navigation switches groups without duplicate active tabs", async () => {
+  const definitions = [
+    ["catalog", "plan", true], ["preview", "plan", false], ["settings", "plan", false],
+    ["campaign", "reward", true], ["reward-preview", "reward", false],
+  ];
+  const tabs = definitions.map(([name, group, primary]) => ({
+    dataset: { catalogTab: name, tabGroup: group, ...(primary ? { catalogGroup: group } : {}) },
+    classList: { toggle(_name, active) { this.active = active; } },
+    setAttribute(_name, value) { this.pressed = value; },
+    addEventListener(_type, handler) { this.click = handler; },
+  }));
+  const groupPanels = ["plan", "reward"].map((name) => ({
+    dataset: { catalogGroupPanel: name }, hidden: name !== "plan",
+  }));
+  const panels = definitions.map(([name]) => ({ dataset: { catalogPanel: name }, hidden: true }));
+  const document = {
+    body: { classList: { toggle() {} } },
+    getElementById: () => ({ addEventListener() {}, textContent: "" }),
+    querySelectorAll: (selector) => selector === "[data-catalog-tab]" ? tabs :
+      selector === "[data-catalog-group]" ? tabs.filter((tab) => tab.dataset.catalogGroup) :
+      selector === "[data-catalog-group-panel]" ? groupPanels :
+      selector === "[data-catalog-panel]" ? panels : [],
+  };
+  runInNewContext(await readFile(new URL("../admin.js", import.meta.url), "utf8"), {
+    document, window: {},
+  });
+  tabs[4].click();
+  assert.equal(groupPanels[0].hidden, true);
+  assert.equal(groupPanels[1].hidden, false);
+  assert.equal(panels[4].hidden, false);
+  assert.deepEqual(tabs.filter((tab) => tab.pressed === "true").map((tab) => tab.dataset.catalogTab),
+    ["reward-preview"]);
+  tabs[0].click();
+  assert.equal(groupPanels[0].hidden, false);
+  assert.equal(groupPanels[1].hidden, true);
+  assert.equal(panels[0].hidden, false);
+});
+
+test("catalog preview renders saved tiers and respects delete permission", async () => {
   class Element {
     constructor(tagName = "div") {
       this.tagName = tagName.toUpperCase();
@@ -187,7 +225,19 @@ test("catalog preview renders saved tiers and only shows delete for master", asy
   assert.match(element("reward-preview-detail").textContent, /Plan ditag: RBO SI/);
   assert.match(element("reward-preview-detail").textContent, /8,300,000/);
   assert.match(element("reward-preview-detail").textContent, /Edit Reward/);
+  assert.doesNotMatch(element("reward-preview-detail").textContent, /Padam Reward/);
   assert.doesNotMatch(element("reward-preview-detail").textContent, /TIDAK AKTIF|Salin Plan/);
+  let deletedReward;
+  context.renderCatalogPreview({
+    ...options, kind: "reward", plans: [reward], linkedPlans: [plan], canDelete: true,
+    onDelete: (selected) => { deletedReward = selected; },
+  });
+  const findButton = (node) => node.textContent === "Padam Reward" && node.tagName === "BUTTON"
+    ? node : node.children.map(findButton).find(Boolean);
+  const deleteButton = findButton(element("reward-preview-detail"));
+  assert.ok(deleteButton);
+  deleteButton.click();
+  assert.equal(deletedReward.id, "r1");
   context.renderCatalogPreview({ ...options, kind: "reward", plans: [] });
   assert.match(element("reward-preview-detail").textContent, /Tiada Reward/);
 });
@@ -206,6 +256,7 @@ test("catalog remains hidden until the server confirms master-only deletion", as
       [{ catalog: true, tierTotals: true }, false, false],
       [{ catalog: true, tierTotals: true, masterOnlyDelete: true }, true, false],
       [{ catalog: true, tierTotals: true, masterOnlyDelete: true, catalogImports: true }, true, true],
+      [{ catalog: true, tierTotals: true, catalogDeleteRoles: true, catalogImports: true }, true, true],
     ]) {
       const elements = new Map();
       const element = (id) => {

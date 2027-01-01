@@ -8,12 +8,12 @@
     <meta http-equiv="Expires" content="0" />
     <title>Admin — Billion Tribe</title>
     <link rel="icon" href="billion-journey-logo.jpeg" type="image/jpeg" />
-    <link rel="stylesheet" href="admin.css?v=admin-import-20270101" />
+    <link rel="stylesheet" href="admin.css?v=admin-single-row-20270101" />
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
     <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@e965/xlsx@0.20.3/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
     <script defer src="catalog-files.js?v=20270101"></script>
-    <script defer src="admin.js?v=admin-import-20270101"></script>
+    <script defer src="admin.js?v=admin-super-delete-20270101"></script>
   </head>
   <body>
     <header class="admin-header">
@@ -170,15 +170,13 @@
             <p id="catalog-status" class="catalog-notice" role="status">Menyemak modul katalog.</p>
             <div id="catalog-content" hidden>
             <div class="catalog-tabs" aria-label="Pengurusan plan dan reward">
-              <button class="light-button catalog-tab-active" type="button" data-catalog-group="plan" aria-pressed="true" aria-controls="plan-group">Urus Plan</button>
-              <button class="light-button" type="button" data-catalog-group="reward" aria-pressed="false" aria-controls="reward-group">Urus Reward</button>
-            </div>
-            <div id="plan-group" data-catalog-group-panel="plan">
-            <div class="catalog-tabs catalog-subtabs" aria-label="Bahagian Urus Plan">
-              <button class="light-button catalog-tab-active" type="button" data-catalog-tab="catalog" data-tab-group="plan" aria-pressed="true" aria-controls="catalog-panel">Urus Plan</button>
+              <button class="light-button catalog-tab-active" type="button" data-catalog-group="plan" data-catalog-tab="catalog" data-tab-group="plan" aria-pressed="true" aria-controls="catalog-panel">Urus Plan</button>
               <button class="light-button" type="button" data-catalog-tab="preview" data-tab-group="plan" aria-pressed="false" aria-controls="catalog-preview-panel">Katalog Plan</button>
               <button class="light-button" type="button" data-catalog-tab="settings" data-tab-group="plan" aria-pressed="false" aria-controls="settings-panel">Pembayar</button>
+              <button class="light-button" type="button" data-catalog-group="reward" data-catalog-tab="campaign" data-tab-group="reward" aria-pressed="false" aria-controls="campaign-panel">Urus Reward</button>
+              <button class="light-button" type="button" data-catalog-tab="reward-preview" data-tab-group="reward" aria-pressed="false" aria-controls="reward-preview-panel">Katalog Reward</button>
             </div>
+            <div id="plan-group" data-catalog-group-panel="plan">
             <div id="catalog-panel" data-catalog-panel="catalog">
             <div class="catalog-file-actions" aria-label="Fail Katalog Plan">
               <button id="catalog-import" class="light-button" type="button" disabled>Import Excel/CSV</button>
@@ -287,10 +285,6 @@
             </div>
             </div>
             <div id="reward-group" data-catalog-group-panel="reward" hidden>
-            <div class="catalog-tabs catalog-subtabs" aria-label="Bahagian Urus Reward">
-              <button class="light-button catalog-tab-active" type="button" data-catalog-tab="campaign" data-tab-group="reward" aria-pressed="true" aria-controls="campaign-panel">Urus Reward</button>
-              <button class="light-button" type="button" data-catalog-tab="reward-preview" data-tab-group="reward" aria-pressed="false" aria-controls="reward-preview-panel">Katalog Reward</button>
-            </div>
             <div id="campaign-panel" data-catalog-panel="campaign">
               <div class="catalog-file-actions" aria-label="Fail Reward">
                 <button id="campaign-import" class="light-button" type="button" disabled>Import Excel/CSV</button>

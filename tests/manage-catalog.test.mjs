@@ -35,6 +35,8 @@ function mockApi(role = "campaign_admin") {
     if (url.includes("select=role")) return json([{ role }]);
     if (url.includes("/rpc/admin_catalog_ready")) return json(true);
     if (url.includes("/rpc/admin_catalog_import_ready")) return json(true);
+    if (url.includes("/rpc/admin_reward_delete_ready")) return json(true);
+    if (url.includes("/rpc/admin_catalog_super_delete_ready")) return json(true);
     if (url.includes("/rpc/import_catalog_plan")) return json({ id });
     if (url.includes("/rpc/manage_catalog_record")) return json({ id });
     if (url.includes("/rpc/manage_catalog_record_with_tiers")) return json({ id });
@@ -62,7 +64,7 @@ test("finance can list catalog plans but cannot change them", async () => {
   const api = mockApi("finance_controller");
   assert.equal((await handleRequest(request({ action: "list" }), env, api.fetcher)).status, 200);
   for (const action of [
-    "save-payer", "save-catalog-plan", "save-reward-plan", "import-catalog-plan",
+    "save-payer", "save-catalog-plan", "save-reward-plan", "import-catalog-plan", "delete-reward-plan",
     "set-catalog-plan-status", "set-catalog-plan-category", "delete-catalog-plan", "delete-payer",
   ]) {
     const response = await handleRequest(request({
@@ -97,7 +99,8 @@ test("catalog reports computed tier-total support", async () => {
   const api = mockApi();
   const response = await handleRequest(request({ action: "capabilities" }), env, api.fetcher);
   assert.deepEqual(await response.json(), {
-    catalog: true, tierTotals: true, masterOnlyDelete: true, catalogImports: true,
+    catalog: true, tierTotals: true, masterOnlyDelete: false, catalogDeleteRoles: true,
+    catalogImports: true, rewardDelete: true,
   });
 });
 
@@ -107,6 +110,26 @@ test("import capability remains disabled when its migration is missing", async (
     url.includes("/rpc/admin_catalog_import_ready") ? json({}, 404) : api.fetcher(url, options));
   assert.equal(response.status, 200);
   assert.equal((await response.json()).catalogImports, false);
+});
+
+test("reward deletion remains disabled when its migration is missing", async () => {
+  const api = mockApi();
+  const response = await handleRequest(request({ action: "capabilities" }), env, (url, options) =>
+    url.includes("/rpc/admin_reward_delete_ready") ? json({}, 404) : api.fetcher(url, options));
+  assert.equal(response.status, 200);
+  const capabilities = await response.json();
+  assert.equal(capabilities.rewardDelete, false);
+  assert.equal(capabilities.catalogImports, true);
+});
+
+test("super deletion is advertised only when its database migration is ready", async () => {
+  const api = mockApi();
+  const response = await handleRequest(request({ action: "capabilities" }), env, (url, options) =>
+    url.includes("/rpc/admin_catalog_super_delete_ready") ? json({}, 404) : api.fetcher(url, options));
+  assert.equal(response.status, 200);
+  const capabilities = await response.json();
+  assert.equal(capabilities.catalogDeleteRoles, false);
+  assert.equal(capabilities.masterOnlyDelete, true);
 });
 
 test("plan import creates a new record with its status atomically", async () => {
@@ -215,19 +238,30 @@ test("catalog lifecycle actions are validated and sent to the privileged RPC", a
   assert.equal(invalidApi.calls.some((call) => call.url.includes("/rpc/manage_catalog_lifecycle")), false);
 });
 
-test("only master admin can delete plans and categories", async () => {
-  for (const role of ["super_admin", "campaign_admin", "finance_controller"]) {
+test("master and super admins can delete catalog data, but other roles cannot", async () => {
+  for (const role of ["campaign_admin", "finance_controller"]) {
     const api = mockApi(role);
-    for (const action of ["delete-catalog-plan", "delete-payer"]) {
+    for (const action of ["delete-catalog-plan", "delete-payer", "delete-reward-plan"]) {
       const response = await handleRequest(request({ action, id }), env, api.fetcher);
       assert.equal(response.status, 403);
     }
     assert.equal(api.calls.some((call) => call.url.includes("/rpc/manage_catalog_lifecycle")), false);
   }
-  const master = mockApi("master_admin");
-  for (const action of ["delete-catalog-plan", "delete-payer"]) {
-    const response = await handleRequest(request({ action, id }), env, master.fetcher);
-    assert.equal(response.status, 200);
+  for (const role of ["master_admin", "super_admin"]) {
+    const api = mockApi(role);
+    for (const action of ["delete-catalog-plan", "delete-payer", "delete-reward-plan"]) {
+      const response = await handleRequest(request({ action, id }), env, api.fetcher);
+      assert.equal(response.status, 200);
+    }
+    const rewardDelete = api.calls.find((call) =>
+      call.url.includes("/rpc/manage_catalog_lifecycle") &&
+      JSON.parse(call.options.body).p_action === "delete-reward-plan");
+    assert.deepEqual(JSON.parse(rewardDelete.options.body), {
+      p_action: "delete-reward-plan", p_record_id: id, p_actor_id: id,
+      p_is_active: null, p_category_id: null,
+    });
+    assert.equal((await handleRequest(request({ action: "delete-reward-plan", id: "invalid" }),
+      env, api.fetcher)).status, 400);
   }
 });
 

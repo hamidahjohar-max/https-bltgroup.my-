@@ -41,7 +41,10 @@ Halaman admin boleh dibuka di `/admin.html`.
    dijalankan selepas migrasi katalog dalam langkah 6.
 8. Jalankan `supabase/migrations/20270101090000_catalog_import.sql` selepas
    migrasi di atas untuk membolehkan import Plan.
-9. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
+9. Jalankan `supabase/migrations/20270101100000_reward_delete.sql` untuk
+   membolehkan Master dan Super Admin memadam Reward dan jadual tiernya, serta
+   memberi Super Admin akses padam Plan dan pembayar.
+10. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
    `manage-admins`, dan deploy `manage-catalog`. Pastikan function boleh membaca
    nilai persekitaran Supabase yang sedia ada. Hanya selepas itu terbitkan
    perubahan frontend. Jika frontend diterbitkan dahulu, pengurusan katalog
@@ -62,8 +65,10 @@ Role `admin` ialah peranan lama, bukan pelantikan automatik kepada peranan bahar
 **Skop semasa:** pengurusan akaun admin serta Katalog Plan, Reward dan
 pembayar tersedia. Data pembayar dan katalog sedia ada dikekalkan. Master admin,
 super admin dan admin khas boleh menukar pembayar dan status aktif plan secara manual. Hanya
-master admin boleh memadam plan yang tidak dipautkan kepada Reward atau pembayar
-yang tidak digunakan oleh plan atau Reward. Tarikh buka wajib diisi untuk Katalog
+master dan super admin boleh memadam Reward, plan yang tidak dipautkan kepada Reward atau
+pembayar yang tidak digunakan oleh plan atau Reward. Memadam Reward turut memadam
+jadual tier dan pautan Reward, tetapi tidak memadam Plan yang ditag.
+Tarikh buka wajib diisi untuk Katalog
 Plan; tarikh tutup pilihan.
 Import, eksport dan templat tersedia dalam CSV, Excel `.xlsx` dan `.xls` selepas
 migrasi dan function terkini diterbitkan.
@@ -111,10 +116,8 @@ terperinci dan audit bagi modul berkenaan telah dibina dan diuji di pelayan.
 
 Apabila modul data dibina, keperluan yang telah dipersetujui ialah:
 
-- Master mempunyai semua akses dan satu-satunya peranan yang boleh memadam
-  ahli atau plan yang dibeli.
-- Super admin boleh mengedit plan yang dibeli tetapi tidak boleh memadamnya atau
-  memadam ahli.
+- Master dan super admin boleh memadam ahli atau plan yang dibeli apabila modul
+  tersebut dibina. Akses membuang admin lain kekal untuk master sahaja.
 - Admin khas mengurus kempen dan katalog plan; admin data memasukkan pembelian;
   finance controller menyemak jualan berbanding penyata bank.
 - Admin khas, admin data dan finance controller boleh melihat butiran peribadi

@@ -116,9 +116,9 @@ export async function handleRequest(request, env, fetcher = fetch) {
     if (admins[0].role === "finance_controller" && !["capabilities", "list"].includes(body.action)) {
       return reply(403, { error: "Finance Controller hanya boleh melihat Katalog Plan." });
     }
-    if (["delete-catalog-plan", "delete-payer"].includes(body.action) &&
-        admins[0].role !== "master_admin") {
-      return reply(403, { error: "Hanya Master Admin boleh memadam plan atau kategori." });
+    if (["delete-catalog-plan", "delete-payer", "delete-reward-plan"].includes(body.action) &&
+        !["master_admin", "super_admin"].includes(admins[0].role)) {
+      return reply(403, { error: "Hanya Master Admin atau Super Admin boleh memadam plan, reward atau pembayar." });
     }
 
     const ready = await fetcher(`${url}/rest/v1/rpc/admin_catalog_ready`, {
@@ -141,9 +141,31 @@ export async function handleRequest(request, env, fetcher = fetch) {
       } catch (error) {
         console.error("manage-catalog import readiness failed:", error);
       }
+      let rewardDeleteReady = false;
+      try {
+        const response = await fetcher(`${url}/rest/v1/rpc/admin_reward_delete_ready`, {
+          method: "POST",
+          headers: { ...apiHeaders, "Content-Type": "application/json" },
+          body: "{}",
+        });
+        rewardDeleteReady = response.ok && await responseJson(response) === true;
+      } catch (error) {
+        console.error("manage-catalog reward delete readiness failed:", error);
+      }
+      let superDeleteReady = false;
+      try {
+        const response = await fetcher(`${url}/rest/v1/rpc/admin_catalog_super_delete_ready`, {
+          method: "POST",
+          headers: { ...apiHeaders, "Content-Type": "application/json" },
+          body: "{}",
+        });
+        superDeleteReady = response.ok && await responseJson(response) === true;
+      } catch (error) {
+        console.error("manage-catalog super delete readiness failed:", error);
+      }
       return reply(200, {
-        catalog: true, tierTotals: true, masterOnlyDelete: true,
-        catalogImports: importReady,
+        catalog: true, tierTotals: true, masterOnlyDelete: !superDeleteReady,
+        catalogDeleteRoles: superDeleteReady, catalogImports: importReady, rewardDelete: rewardDeleteReady,
       });
     }
 
@@ -199,6 +221,7 @@ export async function handleRequest(request, env, fetcher = fetch) {
 
     const lifecycleActions = [
       "set-catalog-plan-status", "set-catalog-plan-category", "delete-catalog-plan", "delete-payer",
+      "delete-reward-plan",
     ];
     if (lifecycleActions.includes(body.action)) {
       if (typeof body.id !== "string" || !uuid.test(body.id) ||
@@ -221,7 +244,7 @@ export async function handleRequest(request, env, fetcher = fetch) {
       if (!mutation.ok) {
         const detail = await responseJson(mutation);
         if (detail?.code === "23503" && detail?.message === "PLAN_LINKED_TO_CAMPAIGN") {
-          return reply(409, { error: "Plan ini masih digunakan oleh kempen. Nyahpaut kempen sebelum memadamnya." });
+          return reply(409, { error: "Plan ini masih ditag kepada Reward. Nyahpaut atau padam Reward dahulu." });
         }
         if (detail?.code === "23503" && detail?.message === "CATEGORY_IN_USE") {
           return reply(409, { error: "Kategori ini masih digunakan oleh plan atau kempen." });

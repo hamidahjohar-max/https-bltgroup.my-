@@ -542,8 +542,8 @@ body.is-authenticated {
 }
 .catalog-view .view-heading { margin: 12px 0; }
 .catalog-notice { margin: 0 0 18px; color: #bfd0e3; }
-.catalog-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.catalog-tabs > * { flex: 1 1 140px; min-height: 36px; }
+.catalog-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin-bottom: 12px; }
+.catalog-tabs > * { flex: 1 0 120px; min-height: 36px; }
 .catalog-file-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
 .catalog-file-actions select { min-height: 38px; padding: 6px 10px; border: 1px solid #587a9b; border-radius: 8px; color: #eef5ff; background: #102d4c; }
 .catalog-file-actions label { color: #bfd0e3; font-size: 13px; }

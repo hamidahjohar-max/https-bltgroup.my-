@@ -122,6 +122,7 @@ document.querySelectorAll("[data-not-ready]").forEach((button) => {
 
 function selectCatalogTab(tab) {
   document.querySelectorAll("[data-catalog-group]").forEach((item) => {
+    if (item.dataset.catalogTab) return;
     const active = item.dataset.catalogGroup === tab.dataset.tabGroup;
     item.classList.toggle("catalog-tab-active", active);
     item.setAttribute("aria-pressed", String(active));
@@ -140,6 +141,7 @@ function selectCatalogTab(tab) {
 }
 
 document.querySelectorAll("[data-catalog-group]").forEach((group) => {
+  if (group.dataset.catalogTab) return;
   group.addEventListener("click", () => {
     const tab = [...document.querySelectorAll("[data-catalog-tab]")]
       .find((item) => item.dataset.tabGroup === group.dataset.catalogGroup);
@@ -275,7 +277,7 @@ function renderCatalogPreview({
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "light-button plan-delete-action";
-    remove.textContent = "Padam Plan";
+    remove.textContent = isReward ? "Padam Reward" : "Padam Plan";
     remove.addEventListener("click", () => onDelete(selected));
     actions.append(remove);
   }
@@ -357,6 +359,10 @@ if (!window.supabase) {
   let catalogBound = false;
   let catalogLoader = null;
   let catalogImportReady = false;
+  let rewardDeleteReady = false;
+  let superDeleteReady = false;
+  const canDeleteCatalog = () => currentRole === "master_admin" ||
+    (currentRole === "super_admin" && superDeleteReady);
   async function manageCatalog(body) {
     const { data, error } = await client.functions.invoke("manage-catalog", { body });
     if (error) {
@@ -600,6 +606,11 @@ if (!window.supabase) {
       if (!window.confirm(`Padam plan "${plan.name}" secara kekal?`)) return;
       void runLifecycle("delete-catalog-plan", plan.id, {}, "Plan berjaya dipadam.");
     }
+    async function deleteRewardPlan(reward) {
+      if (!window.confirm(`Padam Reward "${reward.name}" dan jadual tier secara kekal? Plan yang ditag tidak dipadam.`)) return;
+      const deleted = await runLifecycle("delete-reward-plan", reward.id, {}, "Reward berjaya dipadam.");
+      if (deleted && $("reward-plan-id").value === reward.id) cancel("reward");
+    }
     function editRewardPlan(reward) {
       $("reward-plan-id").value = reward.id;
       $("reward-plan-name").value = reward.name;
@@ -624,7 +635,7 @@ if (!window.supabase) {
         (!status || (status === "active" ? plan.is_active : !plan.is_active)));
       previewSelectedId = renderCatalogPreview({
         plans: visiblePlans, payers, selectedId: previewSelectedId,
-        canEdit: catalogRoles.includes(currentRole), canDelete: currentRole === "master_admin",
+        canEdit: catalogRoles.includes(currentRole), canDelete: canDeleteCatalog(),
         onSelect: (id) => { previewSelectedId = id; updateCatalogPreview(); },
         onEdit: editCatalogPlan, onDelete: deleteCatalogPlan,
       });
@@ -636,8 +647,9 @@ if (!window.supabase) {
       rewardPreviewSelectedId = renderCatalogPreview({
         kind: "reward", plans: visibleRewards, linkedPlans: plans, payers,
         selectedId: rewardPreviewSelectedId, canEdit: catalogRoles.includes(currentRole),
-        canDelete: false, onSelect: (id) => { rewardPreviewSelectedId = id; updateRewardPreview(); },
-        onEdit: editRewardPlan,
+        canDelete: rewardDeleteReady && canDeleteCatalog(),
+        onSelect: (id) => { rewardPreviewSelectedId = id; updateRewardPreview(); },
+        onEdit: editRewardPlan, onDelete: deleteRewardPlan,
       });
     }
     function renderCatalog() {
@@ -685,7 +697,7 @@ if (!window.supabase) {
           void runLifecycle("delete-payer", payer.id, {}, "Pembayar berjaya dipadam.");
         });
         item.append(label, planCount, edit);
-        if (currentRole === "master_admin") item.append(remove);
+        if (canDeleteCatalog()) item.append(remove);
         payerList.append(item);
       }
 
@@ -769,7 +781,7 @@ if (!window.supabase) {
           edit.textContent = "Kemas kini";
           edit.addEventListener("click", () => editCatalogPlan(plan));
           actions.append(edit);
-          if (currentRole === "master_admin") {
+          if (canDeleteCatalog()) {
             const remove = document.createElement("button");
             remove.type = "button";
             remove.className = "text-button plan-row-action plan-delete-action";
@@ -808,6 +820,14 @@ if (!window.supabase) {
         edit.textContent = "Kemas kini";
         edit.addEventListener("click", () => editRewardPlan(reward));
         if (catalogRoles.includes(currentRole)) actions.append(edit);
+        if (rewardDeleteReady && canDeleteCatalog()) {
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "text-button plan-row-action plan-delete-action";
+          remove.textContent = "Padam";
+          remove.addEventListener("click", () => { void deleteRewardPlan(reward); });
+          actions.append(remove);
+        }
         row.append(actions);
         rewardList.append(row);
       }
@@ -1146,6 +1166,8 @@ if (!window.supabase) {
   async function refresh() {
     const currentRefresh = ++refreshNumber;
     catalogImportReady = false;
+    rewardDeleteReady = false;
+    superDeleteReady = false;
     $("catalog-import").disabled = true;
     $("campaign-import").disabled = true;
     const { data, error } = await client.auth.getSession();
@@ -1209,10 +1231,12 @@ if (!window.supabase) {
         const capabilities = await manageCatalog({ action: "capabilities" });
         if (currentRefresh !== refreshNumber) return;
         if (capabilities.catalog !== true || capabilities.tierTotals !== true ||
-            capabilities.masterOnlyDelete !== true) {
+            (capabilities.masterOnlyDelete !== true && capabilities.catalogDeleteRoles !== true)) {
           throw new Error("Katalog belum dikemas kini pada pelayan. Sila hubungi pentadbir.");
         }
         catalogImportReady = capabilities.catalogImports === true;
+        rewardDeleteReady = capabilities.rewardDelete === true;
+        superDeleteReady = capabilities.catalogDeleteRoles === true;
         if (loadCatalog) await loadCatalog();
         if (currentRefresh !== refreshNumber) return;
         $("catalog-content").hidden = false;
