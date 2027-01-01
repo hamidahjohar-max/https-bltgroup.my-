@@ -172,6 +172,7 @@ test("catalog preview renders saved tiers and only shows delete for master", asy
   assert.match(element("catalog-preview-detail").textContent, /Hadiah/);
   assert.match(element("catalog-preview-detail").textContent, /Tidak ditetapkan/);
   assert.match(element("catalog-preview-detail").textContent, /Edit Plan/);
+  assert.doesNotMatch(element("catalog-preview-detail").textContent, /Salin Plan/);
   assert.doesNotMatch(element("catalog-preview-detail").textContent, /Padam Plan/);
   context.renderCatalogPreview({ ...options, canDelete: true });
   assert.match(element("catalog-preview-detail").textContent, /Padam Plan/);

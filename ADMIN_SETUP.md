@@ -60,7 +60,7 @@ Role `admin` ialah peranan lama, bukan pelantikan automatik kepada peranan bahar
 **Skop semasa:** pengurusan akaun admin serta Katalog Plan, Reward dan
 kategori tersedia. Kategori menggunakan rekod pembayar sedia ada dan dikekalkan tanpa
 mengubah data katalog terdahulu. Master admin, super admin dan admin khas boleh
-menukar kategori dan status aktif plan secara manual serta menyalin plan. Hanya
+menukar kategori dan status aktif plan secara manual. Hanya
 master admin boleh memadam plan yang tidak dipautkan kepada Reward atau kategori
 yang tidak digunakan oleh plan atau Reward. Tarikh buka wajib diisi untuk Katalog
 Plan; tarikh tutup pilihan.

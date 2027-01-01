@@ -270,14 +270,6 @@ function renderCatalogPreview({
     edit.textContent = isReward ? "Edit Reward" : "Edit Plan";
     edit.addEventListener("click", () => onEdit(selected));
     actions.append(edit);
-    if (!isReward) {
-      const duplicate = document.createElement("button");
-      duplicate.type = "button";
-      duplicate.className = "light-button";
-      duplicate.textContent = "Salin Plan";
-      duplicate.addEventListener("click", () => onEdit(selected, true));
-      actions.append(duplicate);
-    }
   }
   if (canDelete) {
     const remove = document.createElement("button");
@@ -591,14 +583,14 @@ if (!window.supabase) {
         select.append(option);
       }
     }
-    function editCatalogPlan(plan, duplicate = false) {
-      $("catalog-plan-id").value = duplicate ? "" : plan.id;
-      $("catalog-plan-name").value = duplicate ? `${plan.name} - Salinan` : plan.name;
+    function editCatalogPlan(plan) {
+      $("catalog-plan-id").value = plan.id;
+      $("catalog-plan-name").value = plan.name;
       $("catalog-plan-start").value = plan.starts_on || "";
       $("catalog-plan-end").value = plan.ends_on || "";
       $("catalog-plan-payer").value = plan.payer_id;
       renderTierBuilder("catalog-plan", plan.tier_config || defaultTierConfig());
-      $("catalog-plan-submit").textContent = duplicate ? "＋ Tambah Salinan" : "Simpan Plan";
+      $("catalog-plan-submit").textContent = "Simpan Plan";
       $("catalog-plan-cancel").hidden = false;
       document.querySelector('[data-catalog-tab="catalog"]').click();
       $("catalog-plan-name").focus();
@@ -775,12 +767,7 @@ if (!window.supabase) {
           edit.className = "text-button plan-row-action";
           edit.textContent = "Kemas kini";
           edit.addEventListener("click", () => editCatalogPlan(plan));
-          const duplicate = document.createElement("button");
-          duplicate.type = "button";
-          duplicate.className = "text-button plan-row-action";
-          duplicate.textContent = "Salin";
-          duplicate.addEventListener("click", () => editCatalogPlan(plan, true));
-          actions.append(edit, duplicate);
+          actions.append(edit);
           if (currentRole === "master_admin") {
             const remove = document.createElement("button");
             remove.type = "button";
