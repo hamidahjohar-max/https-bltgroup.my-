@@ -692,6 +692,19 @@ body.is-authenticated [data-view="master-list"] .member-toolbar > .text-button {
   white-space: nowrap;
   font-size: 11px;
 }
+@media (max-width: 1200px) {
+  body.is-authenticated [data-view="master-list"] .member-toolbar {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  body.is-authenticated [data-view="master-list"] .member-toolbar .search-field {
+    min-width: min(250px, 100%);
+  }
+  body.is-authenticated [data-view="master-list"] .member-toolbar > .light-button,
+  body.is-authenticated [data-view="master-list"] .member-toolbar > .text-button {
+    flex: 0 1 auto;
+  }
+}
 body.is-authenticated [data-view="master-list"] .member-actions {
   margin: 0 0 12px;
   display: grid;
@@ -810,7 +823,8 @@ body.is-authenticated [data-view="master-list"] .member-pagination {
   body.is-authenticated #account-section .console-tab { flex: 0 0 92px; }
   body.is-authenticated #account-section .profile-menu { width: 170px; }
   body.is-authenticated [data-view="master-list"] .member-toolbar {
-    overflow-x: auto;
+    flex-wrap: wrap;
+    overflow: visible;
   }
   body.is-authenticated [data-view="master-list"] .member-actions {
     grid-template-columns: 1fr;
