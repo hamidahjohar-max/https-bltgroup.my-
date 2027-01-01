@@ -395,11 +395,7 @@ body.is-authenticated #account-section .profile-menu { width: 150px; }
   font: 800 24px var(--sans);
   letter-spacing: 1px;
 }
-#dashboard-breadcrumb {
-  margin: 7px 0 0;
-  color: #91add0;
-  font-size: 11px;
-}
+#dashboard-breadcrumb { display: none; }
 .prototype-banner {
   min-height: 64px;
   border: 1px solid #486d91;
@@ -653,14 +649,16 @@ body.is-authenticated [data-view="master-list"] .dashboard-heading .view-label {
   border-left: 5px solid #ffce5c;
   border-radius: 2px;
   color: #fff;
+  font: 800 11px var(--sans);
+  letter-spacing: 4px;
+}
+body.is-authenticated [data-view="master-list"] .dashboard-heading .view-heading {
+  margin: 10px 0 0;
+  color: #fff;
   font: 800 clamp(30px, 3vw, 36px) var(--sans);
   letter-spacing: 0;
 }
-body.is-authenticated [data-view="master-list"] #dashboard-breadcrumb {
-  margin: 5px 0 0;
-  color: #91add0;
-  font-size: 11px;
-}
+body.is-authenticated [data-view="master-list"] #dashboard-breadcrumb { display: none; }
 body.is-authenticated [data-view="master-list"] .member-backup-row {
   display: none;
 }

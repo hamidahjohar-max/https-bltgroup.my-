@@ -252,7 +252,9 @@ test("dashboard uses the top navigation and member controls", async () => {
   assert.match(html, /<span>AKAUN<br \/>ADMIN<\/span>/);
   assert.match(html, /<span>LOG<br \/>AKTIVITI<\/span>/);
   assert.match(html, /class="dashboard-heading"/);
-  assert.match(html, /id="master-list-title">DASHBOARD<\/div>/);
+  assert.doesNotMatch(html, /BLT Cloud CRM/);
+  assert.match(html, /id="master-list-title">PENGURUSAN PEMBELIAN AHLI<\/div>/);
+  assert.match(html, /PENGURUSAN PEMBELIAN AHLI[\s\S]*?<h1 class="view-heading">Masterlist Ahli<\/h1>/);
   assert.match(html, /class="dashboard-heading"[\s\S]*?class="display-row"/);
   assert.match(html, /class="display-row"[\s\S]*?id="display-settings-toggle"/);
   assert.match(html, /id="member-purchase"/);
