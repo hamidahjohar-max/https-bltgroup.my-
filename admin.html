@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="admin.css?v=admin-plan-reward-20270101" />
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
     <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
-    <script defer src="admin.js?v=admin-no-plan-copy-20270101"></script>
+    <script defer src="admin.js?v=admin-pembayar-20270101"></script>
   </head>
   <body>
     <header class="admin-header">
@@ -74,7 +74,7 @@
         <div class="console-content">
           <div class="prototype-banner">
             <strong>MODUL AKTIF</strong>
-            <span>Kategori, plan dan reward boleh diurus. Modul ahli, pembelian dan log masih dalam pembinaan.</span>
+            <span>Pembayar, plan dan reward boleh diurus. Modul ahli, pembelian dan log masih dalam pembinaan.</span>
           </div>
           <section class="console-view" data-view="master-list" aria-labelledby="master-list-title">
             <div class="view-label" id="master-list-title">PAPAN PEMUKA</div>
@@ -175,7 +175,7 @@
             <div class="catalog-tabs catalog-subtabs" aria-label="Bahagian Urus Plan">
               <button class="light-button catalog-tab-active" type="button" data-catalog-tab="catalog" data-tab-group="plan" aria-pressed="true" aria-controls="catalog-panel">Urus Plan</button>
               <button class="light-button" type="button" data-catalog-tab="preview" data-tab-group="plan" aria-pressed="false" aria-controls="catalog-preview-panel">Katalog Plan</button>
-              <button class="light-button" type="button" data-catalog-tab="settings" data-tab-group="plan" aria-pressed="false" aria-controls="settings-panel">Kategori Plan</button>
+              <button class="light-button" type="button" data-catalog-tab="settings" data-tab-group="plan" aria-pressed="false" aria-controls="settings-panel">Pembayar</button>
             </div>
             <div id="catalog-panel" data-catalog-panel="catalog">
             <div class="catalog-file-actions" aria-label="Fail Katalog Plan">
@@ -198,8 +198,8 @@
                   <label>Tarikh tutup
                     <input id="catalog-plan-end" type="date" />
                   </label>
-                  <label>Kategori
-                    <select id="catalog-plan-payer" required><option value="">Pilih kategori</option></select>
+                  <label>Pembayar
+                    <select id="catalog-plan-payer" required><option value="">Pilih pembayar</option></select>
                   </label>
                   <button id="catalog-plan-submit" class="catalog-gold-button" type="submit">＋ Tambah Plan</button>
                   <button id="catalog-plan-cancel" class="light-button" type="button" hidden>Batal</button>
@@ -229,15 +229,15 @@
               <div class="catalog-list-heading">
                 <h2 id="plan-list-title">SENARAI PLAN</h2>
                 <div class="catalog-filters">
-                  <label class="sr-only" for="catalog-payer">Tapis mengikut kategori</label>
-                  <select id="catalog-payer"><option value="">Semua Kategori</option></select>
+                  <label class="sr-only" for="catalog-payer">Tapis mengikut pembayar</label>
+                  <select id="catalog-payer"><option value="">Semua Pembayar</option></select>
                   <label class="sr-only" for="catalog-search">Cari nama plan</label>
                   <input id="catalog-search" type="search" placeholder="Cari nama plan..." />
                 </div>
               </div>
               <div class="table-wrap">
                 <table class="member-table">
-                  <thead><tr><th>KATEGORI</th><th>NAMA PLAN</th><th>REWARD</th><th>REKOD</th><th>STATUS</th><th>TINDAKAN</th></tr></thead>
+                  <thead><tr><th>PEMBAYAR</th><th>NAMA PLAN</th><th>REWARD</th><th>REKOD</th><th>STATUS</th><th>TINDAKAN</th></tr></thead>
                   <tbody id="catalog-plan-list"><tr><td class="no-member-data" colspan="6">Senarai plan sedang dimuatkan.</td></tr></tbody>
                 </table>
               </div>
@@ -265,14 +265,14 @@
             </section>
             <div id="settings-panel" data-catalog-panel="settings" hidden>
               <section class="catalog-panel" aria-labelledby="payer-title" data-catalog-management>
-                <h2 id="payer-title">KATEGORI PLAN</h2>
-                <p>Setiap plan dan reward mesti mempunyai kategori. Kategori hanya boleh dipadam jika tiada plan atau reward menggunakannya.</p>
+                <h2 id="payer-title">PEMBAYAR</h2>
+                <p>Setiap plan dan reward mesti mempunyai pembayar. Pembayar hanya boleh dipadam jika tiada plan atau reward menggunakannya.</p>
                 <form id="payer-form" class="catalog-form-grid">
                   <input id="payer-id" type="hidden" />
-                  <label>Nama kategori baharu
+                  <label>Nama pembayar baharu
                     <input id="payer-name" type="text" maxlength="100" placeholder="Contoh: RBO / TA" required />
                   </label>
-                  <button id="payer-submit" class="catalog-gold-button" type="submit">＋ Tambah Kategori</button>
+                  <button id="payer-submit" class="catalog-gold-button" type="submit">＋ Tambah Pembayar</button>
                   <button id="payer-cancel" class="light-button" type="button" hidden>Batal</button>
                 </form>
                 <ul id="payer-list" class="catalog-record-list category-list"></ul>
@@ -292,14 +292,14 @@
               </div>
               <section class="catalog-panel" aria-labelledby="add-reward-title" data-catalog-management>
                 <h2 id="add-reward-title">TAMBAH REWARD</h2>
-                  <p>Setiap Reward wajib dikaitkan dengan sekurang-kurangnya satu Katalog Plan daripada kategori yang sama. Untuk memilih beberapa plan, tahan Ctrl (atau Command pada Mac) semasa memilih.</p>
+                  <p>Setiap Reward wajib dikaitkan dengan sekurang-kurangnya satu Katalog Plan daripada pembayar yang sama. Untuk memilih beberapa plan, tahan Ctrl (atau Command pada Mac) semasa memilih.</p>
                   <form id="reward-plan-form">
                     <input id="reward-plan-id" type="hidden" />
                   <div class="catalog-form-grid">
                       <label>Nama Reward<input id="reward-plan-name" type="text" maxlength="150" placeholder="Contoh: RAMADHAN KAREEM" required /></label>
                       <label>Tarikh buka<input id="reward-plan-start" type="date" /></label>
                       <label>Tarikh tutup<input id="reward-plan-end" type="date" /></label>
-                      <label>Kategori<select id="reward-plan-payer" required><option value="">Pilih kategori</option></select></label>
+                      <label>Pembayar<select id="reward-plan-payer" required><option value="">Pilih pembayar</option></select></label>
                       <label>Katalog Plan (wajib)<select id="reward-plan-catalogs" multiple required aria-label="Pilih Katalog Plan"></select></label>
                       <button id="reward-plan-submit" class="catalog-gold-button" type="submit">＋ Tambah Reward</button>
                       <button id="reward-plan-cancel" class="light-button" type="button" hidden>Batal</button>
@@ -329,7 +329,7 @@
                 <h2 id="reward-list-title">SENARAI REWARD</h2>
                 <div class="table-wrap">
                   <table class="member-table">
-                    <thead><tr><th>NAMA REWARD</th><th>KATALOG PLAN</th><th>KATEGORI</th><th>TEMPOH</th><th>TINDAKAN</th></tr></thead>
+                    <thead><tr><th>NAMA REWARD</th><th>KATALOG PLAN</th><th>PEMBAYAR</th><th>TEMPOH</th><th>TINDAKAN</th></tr></thead>
                     <tbody id="reward-plan-list"><tr><td class="no-member-data" colspan="5">Senarai Reward sedang dimuatkan.</td></tr></tbody>
                   </table>
                 </div>

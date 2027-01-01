@@ -171,6 +171,7 @@ test("catalog preview renders saved tiers and only shows delete for master", asy
   assert.match(element("catalog-preview-detail").textContent, /8,300,000/);
   assert.match(element("catalog-preview-detail").textContent, /Hadiah/);
   assert.match(element("catalog-preview-detail").textContent, /Tidak ditetapkan/);
+  assert.match(element("catalog-preview-detail").textContent, /Pembayar: BILLION/);
   assert.match(element("catalog-preview-detail").textContent, /Edit Plan/);
   assert.doesNotMatch(element("catalog-preview-detail").textContent, /Salin Plan/);
   assert.doesNotMatch(element("catalog-preview-detail").textContent, /Padam Plan/);
@@ -189,6 +190,14 @@ test("catalog preview renders saved tiers and only shows delete for master", asy
   assert.doesNotMatch(element("reward-preview-detail").textContent, /TIDAK AKTIF|Salin Plan/);
   context.renderCatalogPreview({ ...options, kind: "reward", plans: [] });
   assert.match(element("reward-preview-detail").textContent, /Tiada Reward/);
+});
+
+test("plan and reward forms identify payers as Pembayar", async () => {
+  const html = await readFile(new URL("../admin.html", import.meta.url), "utf8");
+  assert.match(html, /data-catalog-tab="settings"[^>]*>Pembayar<\/button>/);
+  assert.match(html, /<h2 id="payer-title">PEMBAYAR<\/h2>/);
+  assert.match(html, /<label>Pembayar\s*<select id="catalog-plan-payer"/);
+  assert.match(html, /<label>Pembayar<select id="reward-plan-payer"/);
 });
 
 test("catalog remains hidden until the server confirms master-only deletion", async () => {

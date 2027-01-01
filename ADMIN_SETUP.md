@@ -21,8 +21,8 @@ Halaman admin boleh dibuka di `/admin.html`.
    boleh menetapkan peranan setiap akaun secara manual.
 4. Selepas migrasi peranan, jalankan
    `supabase/migrations/20261228020000_admin_catalog.sql` dalam SQL Editor. Migrasi
-   ini menyediakan senarai kategori, Katalog Plan, Reward Plan, pautan plan dan
-   rekod audit perubahan. Kategori awal ialah `RBO / TA`, `VVIP`,
+   ini menyediakan senarai pembayar, Katalog Plan, Reward Plan, pautan plan dan
+   rekod audit perubahan. Pembayar awal ialah `RBO / TA`, `VVIP`,
    `RBO` dan `BILLION`; bilangan plan dipaparkan berdasarkan rekod yang telah
    diimport atau dicipta.
    Selepas migrasi katalog, migrasi
@@ -34,10 +34,10 @@ Halaman admin boleh dibuka di `/admin.html`.
    Kemudian jalankan `supabase/migrations/20261229010000_catalog_payout_column.sql`
    untuk menyimpan lajur payout.
 6. Jalankan `supabase/migrations/20261230010000_plan_catalog_workflow.sql` untuk
-   status aktif manual, tindakan kategori/plan, dan audit perubahan tersebut.
+   status aktif manual, tindakan pembayar/plan, dan audit perubahan tersebut.
    Jalankan migrasi ini selepas migrasi jadual tier dan payout.
 7. Jalankan `supabase/migrations/20261230231000_catalog_master_delete.sql` untuk
-   menghadkan pemadaman plan dan kategori kepada master admin. Migrasi ini mesti
+   menghadkan pemadaman plan dan pembayar kepada master admin. Migrasi ini mesti
    dijalankan selepas migrasi katalog dalam langkah 6.
 8. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
    `manage-admins`, dan deploy `manage-catalog`. Pastikan function boleh membaca
@@ -58,10 +58,9 @@ admin lain melalui function; akaun master tidak boleh diubah atau dibuang di sit
 Role `admin` ialah peranan lama, bukan pelantikan automatik kepada peranan baharu.
 
 **Skop semasa:** pengurusan akaun admin serta Katalog Plan, Reward dan
-kategori tersedia. Kategori menggunakan rekod pembayar sedia ada dan dikekalkan tanpa
-mengubah data katalog terdahulu. Master admin, super admin dan admin khas boleh
-menukar kategori dan status aktif plan secara manual. Hanya
-master admin boleh memadam plan yang tidak dipautkan kepada Reward atau kategori
+pembayar tersedia. Data pembayar dan katalog sedia ada dikekalkan. Master admin,
+super admin dan admin khas boleh menukar pembayar dan status aktif plan secara manual. Hanya
+master admin boleh memadam plan yang tidak dipautkan kepada Reward atau pembayar
 yang tidak digunakan oleh plan atau Reward. Tarikh buka wajib diisi untuk Katalog
 Plan; tarikh tutup pilihan.
 Eksport dan templat CSV tersedia, tetapi import belum tersedia.
@@ -70,9 +69,9 @@ master admin, super admin dan admin khas boleh mengurus katalog melalui Edge
 Function; finance controller boleh melihat senarai tetapi
 tidak boleh mengubahnya. Akses terus daripada klien disekat oleh RLS.
 Setiap perubahan katalog direkodkan dalam `admin_catalog_audit`. Katalog plan
-dipautkan kepada tepat satu kategori, manakala Reward (Reward Plan dalam
+dipautkan kepada tepat satu pembayar, manakala Reward (Reward Plan dalam
 pangkalan data) mesti memautkan sekurang-kurangnya satu Katalog Plan daripada
-kategori yang sama. Jadual tier menyimpan lajur amaun, baris tier dan satu lajur modal yang
+pembayar yang sama. Jadual tier menyimpan lajur amaun, baris tier dan satu lajur modal yang
 dipilih. Jumlah PO dikira dengan menjumlahkan semua lajur berangka selain modal.
 Katalog Plan dan Katalog Reward menunjukkan jadual tier dan ganjaran tambahan
 sedia ada; Katalog Reward turut memaparkan plan yang ditag. Ganjaran

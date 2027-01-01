@@ -203,7 +203,7 @@ function renderCatalogPreview({
   }
   const meta = document.createElement("p");
   meta.className = "catalog-preview-meta";
-  meta.textContent = `Tarikh buka: ${date(selected.starts_on)} · Tarikh tutup: ${date(selected.ends_on)} · Kategori/Pembayar: ${payerNames.get(selected.payer_id) || "—"}`;
+  meta.textContent = `Tarikh buka: ${date(selected.starts_on)} · Tarikh tutup: ${date(selected.ends_on)} · Pembayar: ${payerNames.get(selected.payer_id) || "—"}`;
   detail.append(meta);
   if (isReward) {
     const planNames = new Map(linkedPlans.map((plan) => [plan.id, plan.name]));
@@ -531,7 +531,7 @@ if (!window.supabase) {
     }
     const cancel = (kind) => {
       const config = {
-        payer: { form: payerForm, id: "payer-id", submit: "payer-submit", cancel: "payer-cancel", label: "＋ Tambah Kategori" },
+        payer: { form: payerForm, id: "payer-id", submit: "payer-submit", cancel: "payer-cancel", label: "＋ Tambah Pembayar" },
         plan: { form: planForm, id: "catalog-plan-id", submit: "catalog-plan-submit", cancel: "catalog-plan-cancel", label: "＋ Tambah Plan" },
         reward: { form: rewardForm, id: "reward-plan-id", submit: "reward-plan-submit", cancel: "reward-plan-cancel", label: "＋ Tambah Reward" },
       }[kind];
@@ -555,7 +555,7 @@ if (!window.supabase) {
       for (const id of ["catalog-plan-payer", "reward-plan-payer", "catalog-payer"]) {
         const select = $(id);
         const selected = select.value;
-        const allOption = id === "catalog-payer" ? "Semua Kategori" : "Pilih kategori";
+        const allOption = id === "catalog-payer" ? "Semua Pembayar" : "Pilih pembayar";
         select.replaceChildren();
         const empty = document.createElement("option");
         empty.value = "";
@@ -647,7 +647,7 @@ if (!window.supabase) {
       payerList.replaceChildren();
       if (!payers.length) {
         const empty = document.createElement("li");
-        empty.textContent = "Belum ada kategori.";
+        empty.textContent = "Belum ada pembayar.";
         payerList.append(empty);
       }
       for (const payer of payers) {
@@ -666,7 +666,7 @@ if (!window.supabase) {
         edit.addEventListener("click", () => {
           $("payer-id").value = payer.id;
           $("payer-name").value = payer.name;
-          $("payer-submit").textContent = "Simpan Kategori";
+          $("payer-submit").textContent = "Simpan Pembayar";
           $("payer-cancel").hidden = false;
           $("payer-name").focus();
         });
@@ -674,14 +674,14 @@ if (!window.supabase) {
         remove.type = "button";
         remove.className = "category-remove-button";
         remove.textContent = "×";
-        remove.setAttribute("aria-label", `Padam kategori ${payer.name}`);
+        remove.setAttribute("aria-label", `Padam pembayar ${payer.name}`);
         remove.disabled = count + campaignCount > 0;
         remove.title = remove.disabled
-          ? "Kategori hanya boleh dipadam apabila tiada plan atau reward menggunakannya."
-          : "Padam kategori";
+          ? "Pembayar hanya boleh dipadam apabila tiada plan atau reward menggunakannya."
+          : "Padam pembayar";
         remove.addEventListener("click", () => {
-          if (!window.confirm(`Padam kategori "${payer.name}"?`)) return;
-          void runLifecycle("delete-payer", payer.id, {}, "Kategori berjaya dipadam.");
+          if (!window.confirm(`Padam pembayar "${payer.name}"?`)) return;
+          void runLifecycle("delete-payer", payer.id, {}, "Pembayar berjaya dipadam.");
         });
         item.append(label, planCount, edit);
         if (currentRole === "master_admin") item.append(remove);
@@ -712,7 +712,7 @@ if (!window.supabase) {
         if (catalogRoles.includes(currentRole)) {
           const category = document.createElement("select");
           category.className = "inline-category-select";
-          category.setAttribute("aria-label", `Kategori untuk ${plan.name}`);
+          category.setAttribute("aria-label", `Pembayar untuk ${plan.name}`);
           for (const payer of payers) {
             const option = document.createElement("option");
             option.value = payer.id;
@@ -724,7 +724,7 @@ if (!window.supabase) {
             category.disabled = true;
             const updated = await runLifecycle(
               "set-catalog-plan-category", plan.id, { categoryId: category.value },
-              "Kategori plan berjaya dikemas kini."
+              "Pembayar plan berjaya dikemas kini."
             );
             if (!updated) category.value = plan.payer_id;
             category.disabled = false;
@@ -940,7 +940,7 @@ if (!window.supabase) {
       event.preventDefault();
       void saveRecord($("payer-submit"), {
         action: "save-payer", id: $("payer-id").value || undefined, name: $("payer-name").value,
-      }, "payer", "Kategori berjaya disimpan.");
+      }, "payer", "Pembayar berjaya disimpan.");
     });
     planForm.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -1160,7 +1160,7 @@ if (!window.supabase) {
         if (currentRefresh !== refreshNumber) return;
         $("catalog-content").hidden = false;
         $("catalog-status").textContent = canManageCatalog
-          ? "Kategori, plan, reward dan jadual tier boleh diurus. Eksport serta templat CSV tersedia; import belum tersedia."
+          ? "Pembayar, plan, reward dan jadual tier boleh diurus. Eksport serta templat CSV tersedia; import belum tersedia."
           : "Anda boleh melihat senarai plan sahaja.";
       } catch (catalogError) {
         if (currentRefresh !== refreshNumber) return;
