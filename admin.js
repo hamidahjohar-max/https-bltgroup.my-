@@ -116,6 +116,45 @@ document.querySelectorAll("[data-tab]").forEach((tab) => {
   });
 });
 
+document.querySelectorAll("[data-member-registration]").forEach((button) => {
+  button.addEventListener("click", () => {
+    showConsoleTab("member-access");
+    setTimeout(() => {
+      if (!$("member-add").disabled) $("member-add").click();
+    }, 0);
+  });
+});
+
+document.querySelectorAll("[data-payer-link]").forEach((button) => {
+  button.addEventListener("click", () => {
+    showConsoleTab("plans");
+    setTimeout(() => {
+      const tab = document.querySelector('[data-catalog-tab="settings"][data-tab-group="plan"]');
+      tab?.click();
+    }, 0);
+  });
+});
+
+document.querySelectorAll("[data-reward-link]").forEach((button) => {
+  button.addEventListener("click", () => {
+    showConsoleTab("plans");
+    setTimeout(() => {
+      const tab = document.querySelector('[data-catalog-tab="campaign"][data-tab-group="reward"]');
+      tab?.click();
+    }, 0);
+  });
+});
+
+document.querySelectorAll("[data-reward-catalog-link]").forEach((button) => {
+  button.addEventListener("click", () => {
+    showConsoleTab("plans");
+    setTimeout(() => {
+      const tab = document.querySelector('[data-catalog-tab="reward-preview"][data-tab-group="reward"]');
+      tab?.click();
+    }, 0);
+  });
+});
+
 document.querySelectorAll("[data-not-ready]").forEach((button) => {
   button.addEventListener("click", () => message(button.dataset.notReady));
 });

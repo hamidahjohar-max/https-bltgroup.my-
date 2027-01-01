@@ -8,13 +8,15 @@
     <meta http-equiv="Expires" content="0" />
     <title>Admin — Billion Tribe</title>
     <link rel="icon" href="billion-journey-logo.jpeg" type="image/jpeg" />
-    <link rel="stylesheet" href="admin.css?v=admin-members-20270101" />
+    <link rel="stylesheet" href="admin.css?v=admin-dashboard-20270101" />
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
     <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@e965/xlsx@0.20.3/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
     <script defer src="catalog-files.js?v=20270101-auto-status"></script>
     <script defer src="members.js?v=20270101"></script>
-    <script defer src="admin.js?v=admin-members-20270101"></script>
+    <script defer src="jszip.min.js?v=20270101"></script>
+    <script defer src="purchase-imports.js?v=20270101"></script>
+    <script defer src="admin.js?v=admin-dashboard-20270101"></script>
   </head>
   <body>
     <header class="admin-header">
@@ -58,12 +60,15 @@
             <span><strong>DASHBOARD BILLION</strong><small>KONSOL ADMIN</small></span>
           </a>
           <nav class="console-nav" aria-label="Navigasi konsol admin">
-            <button type="button" class="console-tab is-active" data-tab="master-list" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5L2 8Zm0 4 10 5 10-5M2 16l10 5 10-5" /></svg><span>MASTER<br />LIST</span></button>
-            <button type="button" class="console-tab" data-tab="plans" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5L2 8Zm0 4 10 5 10-5M2 16l10 5 10-5" /></svg><span>KATALOG<br />PLAN</span></button>
-            <button type="button" class="console-tab" data-tab="member-access" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2H4Z" /></svg><span>AKSES<br />AHLI</span></button>
-            <button type="button" class="console-tab" data-tab="trash" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3m3 0-1 15H7L6 6m4 4v7m4-7v7" /></svg><span>TONG<br />SAMPAH</span></button>
-            <button type="button" class="console-tab" data-tab="admins" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 8 3v6c0 5-3 8-8 11-5-3-8-6-8-11V5l8-3Zm-4 9 3 3 5-5" /></svg><span>AKAUN<br />ADMIN</span></button>
-            <button type="button" class="console-tab" data-tab="activity" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21h4v-7H3v7Zm7 0h4V9h-4v12Zm7 0h4V3h-4v18Z" /></svg><span>LOG<br />AKTIVITI</span></button>
+            <button type="button" class="console-tab is-active" data-tab="master-list" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9H3v-9Z" /><path d="M9 20v-6h6v6" /></svg><span>Dashboard</span></button>
+            <button type="button" class="console-tab" data-tab="member-access" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4" /><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 7h6m-3-3v6" /></svg><span>Masterlist Ahli</span></button>
+            <button type="button" class="console-tab" data-tab="member-access" aria-pressed="false" data-member-registration><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4" /><path d="M3 21v-2a7 7 0 0 1 14 0v2M19 8v6m-3-3h6" /></svg><span>Pendaftaran</span></button>
+            <button type="button" class="console-tab" data-tab="plans" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 9v11" /></svg><span>Katalog Plan</span></button>
+            <button type="button" class="console-tab" data-tab="plans" aria-pressed="false" data-payer-link><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M8 12h8M12 8v8" /></svg><span>Pembayar</span></button>
+            <button type="button" class="console-tab" data-tab="plans" aria-pressed="false" data-reward-link><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h16v12H4zM12 8v12M4 12h16" /><path d="m12 8-2-4H7l2 4m3 0 2-4h3l-2 4" /></svg><span>Urus Reward</span></button>
+            <button type="button" class="console-tab" data-tab="plans" aria-pressed="false" data-reward-catalog-link><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M8 10v9" /></svg><span>Katalog Reward</span></button>
+            <button type="button" class="console-tab" data-tab="trash" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 3v3m0 12v3M3 12h3m12 0h3" /></svg><span>Tetapan</span></button>
+            <button type="button" class="console-tab" data-tab="admins" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2" /></svg><span>Daisya (Admin)</span></button>
           </nav>
           <details class="profile-menu">
             <summary><strong id="profile-name"></strong><small id="profile-role"></small></summary>
@@ -75,12 +80,13 @@
           </details>
         </header>
         <div class="console-content">
-          <div class="prototype-banner">
-            <strong>MODUL AKTIF</strong>
-            <span>Maklumat ahli, pembayar, plan dan reward boleh diurus. Pembelian dan log masih dalam pembinaan.</span>
-          </div>
           <section class="console-view" data-view="master-list" aria-labelledby="master-list-title">
-            <div class="view-label" id="master-list-title">PAPAN PEMUKA</div>
+            <div class="dashboard-heading">
+              <div>
+                <div class="view-label" id="master-list-title">DASHBOARD</div>
+                <p id="dashboard-breadcrumb">BLT Cloud CRM · Dashboard</p>
+              </div>
+            </div>
             <div class="display-row">
               <button class="light-button display-trigger" id="display-settings-toggle" type="button" aria-expanded="false" aria-controls="display-settings">
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h5m4 0h7M4 12h2m4 0h10M4 18h8m4 0h4" /><path d="M9 4v4m1 2v4m2 2v4" /></svg>
@@ -129,8 +135,11 @@
                 <span class="sr-only">Tapis mengikut plan</span>
                 <select disabled><option>Semua Plan</option></select>
               </label>
-              <button class="light-button" type="button" disabled title="Import ahli belum dibina">⇧ &nbsp;Import Excel/CSV</button>
-              <button class="light-button" type="button" disabled title="Import resit belum dibina">▤ &nbsp;Import Resit</button>
+              <button id="purchase-import-data" class="light-button" type="button" disabled>⇧ &nbsp;Import Pembelian</button>
+              <input id="purchase-import-data-file" type="file" accept=".csv,.xlsx,.xls" hidden />
+              <button id="purchase-import-receipts" class="light-button" type="button" disabled>▤ &nbsp;Import Resit</button>
+              <input id="purchase-import-receipts-file" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.zip" multiple hidden />
+              <button id="purchase-import-template" class="text-button" type="button" disabled>▤ &nbsp;Templat Pembelian</button>
               <button class="text-button" type="button" disabled title="Templat import akan disediakan kemudian">▤ &nbsp;Templat</button>
               <button class="text-button" type="button" disabled title="Eksport ahli belum dibina">↓ &nbsp;Eksport Semua</button>
             </div>
@@ -140,13 +149,21 @@
                 <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4" /><path d="M2 21v-2a7 7 0 0 1 11-5.7M19 14v8m-4-4h8" /></svg>
                 <span>TAMBAH AHLI</span>
               </button>
-              <button class="blue-button member-action-button" type="button" disabled title="Semakan plan ahli akan tersedia selepas modul ahli disediakan">
+              <button id="member-profile-check" class="blue-button member-action-button" type="button" disabled>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2M8 21h8" /></svg>
+                <span>SEMAK PROFIL AHLI</span>
+              </button>
+              <button id="member-plan-check" class="blue-button member-action-button" type="button" disabled>
                 <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="18" rx="2" /><path d="M9 4V2h6v2m-6 9 2 2 4-4m-4 7h5" /></svg>
                 <span>SEMAK PLAN AHLI</span>
               </button>
-              <button class="green-button member-action-button" type="button" disabled title="Key-in pembelian akan disediakan kemudian">
+              <button id="member-purchase" class="green-button member-action-button" type="button" disabled>
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="21" r="1" /><circle cx="18" cy="21" r="1" /></svg>
                 <span>KEY IN PEMBELIAN</span>
+              </button>
+              <button id="member-purchase-check" class="text-button member-action-button" type="button" disabled>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m16 16 5 5M8 11h6m-3-3v6" /></svg>
+                <span>SEMAK PEMBELIAN</span>
               </button>
             </div>
             <p id="member-message" role="status" aria-live="polite">Modul ahli belum disediakan.</p>
@@ -172,29 +189,211 @@
             </div>
             <dialog id="member-dialog" class="member-dialog" aria-labelledby="member-dialog-title">
               <div class="member-dialog-header">
-                <h2 id="member-dialog-title">Tambah Ahli</h2>
+                <h2 id="member-dialog-title"><span aria-hidden="true" class="member-dialog-icon">♙</span> Tambah Ahli Baru</h2>
                 <button id="member-close" class="light-button" type="button" aria-label="Tutup">×</button>
               </div>
-              <p>Angka disimpan seperti ditaip. Nama dan No. KP/Pasport wajib diisi.</p>
+              <p class="member-dialog-notice"><span aria-hidden="true">ⓘ</span> Angka diisi dengan tepat seperti ditaip. Nama dan No. KP/Pasport wajib diisi.</p>
               <form id="member-form" autocomplete="off">
                 <input id="member-record-id" type="hidden" />
-                <div class="member-form-grid">
-                  <label>No. ID <input id="member-no" type="text" maxlength="50" placeholder="Automatik jika kosong" /></label>
-                  <label>Nama * <input id="member-name" type="text" maxlength="150" required /></label>
-                  <label>No. KP / Pasport * <input id="member-identity" type="text" maxlength="50" required /></label>
-                  <label>No. HP <input id="member-phone" type="tel" maxlength="50" /></label>
-                  <label>E-mel <input id="member-email" type="email" maxlength="254" /></label>
-                  <label>Bank <input id="member-bank" type="text" maxlength="100" /></label>
-                  <label>No. Akaun <input id="member-account" type="text" maxlength="80" /></label>
-                  <label>Jenis Akaun <select id="member-account-type"><option value="">Pilih jenis</option><option value="SIMPANAN">Simpanan</option><option value="SEMASA">Semasa</option><option value="BERSAMA">Bersama</option></select></label>
-                  <label>Nama Waris <input id="member-heir-name" type="text" maxlength="150" /></label>
-                  <label>No. KP Waris <input id="member-heir-identity" type="text" maxlength="50" /></label>
-                  <label>No. HP Waris <input id="member-heir-phone" type="tel" maxlength="50" /></label>
-                  <label>Status <select id="member-status"><option value="AKTIF">Aktif</option><option value="ARWAH">Arwah</option></select></label>
-                </div>
+                <section class="member-form-section">
+                  <h3><span>01.</span> Maklumat Peribadi</h3>
+                  <div class="member-form-grid member-form-grid-three">
+                    <label>No. ID
+                      <input id="member-no" type="text" maxlength="50" placeholder="Automatik jika kosong" />
+                    </label>
+                    <label>Nama *
+                      <input id="member-name" type="text" maxlength="150" placeholder="Masukkan nama penuh ahli" required />
+                    </label>
+                    <label>No. KP / Pasport *
+                      <input id="member-identity" type="text" maxlength="50" placeholder="Contoh: 850101015566" required />
+                    </label>
+                    <label>No. HP
+                      <input id="member-phone" type="tel" maxlength="50" placeholder="Contoh: 0123456789" />
+                    </label>
+                    <label>E-mel
+                      <input id="member-email" type="email" maxlength="254" placeholder="nama@email.com" />
+                    </label>
+                  </div>
+                </section>
+                <section class="member-form-section">
+                  <h3><span>02.</span> Maklumat Perbankan</h3>
+                  <div class="member-form-grid member-form-grid-three member-bank-grid">
+                    <label>Bank
+                      <select id="member-bank">
+                        <option value="">Pilih Bank (CIMB, Maybank, dll.)</option>
+                        <option value="AFFIN BANK">AFFIN BANK</option>
+                        <option value="BANK ISLAM">BANK ISLAM</option>
+                        <option value="CIMB BANK">CIMB BANK</option>
+                        <option value="HONG LEONG BANK">HONG LEONG BANK</option>
+                        <option value="MAYBANK">MAYBANK</option>
+                        <option value="PUBLIC BANK">PUBLIC BANK</option>
+                        <option value="RHB BANK">RHB BANK</option>
+                        <option value="LAIN-LAIN">LAIN-LAIN</option>
+                      </select>
+                    </label>
+                    <label>No. Akaun
+                      <input id="member-account" type="text" maxlength="80" placeholder="Masukkan nombor akaun" />
+                    </label>
+                    <label>Jenis Akaun
+                      <select id="member-account-type">
+                        <option value="">Pilih jenis (Simpanan / Semasa)</option>
+                        <option value="SIMPANAN">Simpanan</option>
+                        <option value="SEMASA">Semasa</option>
+                        <option value="BERSAMA">Bersama</option>
+                      </select>
+                    </label>
+                  </div>
+                </section>
+                <section class="member-form-section">
+                  <h3><span>03.</span> Maklumat Waris &amp; Status</h3>
+                  <div class="member-form-grid member-form-grid-four">
+                    <label>Nama Waris
+                      <input id="member-heir-name" type="text" maxlength="150" placeholder="Nama penuh waris" />
+                    </label>
+                    <label>No. KP Waris
+                      <input id="member-heir-identity" type="text" maxlength="50" placeholder="No. KP waris" />
+                    </label>
+                    <label>No. HP Waris
+                      <input id="member-heir-phone" type="tel" maxlength="50" placeholder="No. telefon waris" />
+                    </label>
+                    <label>Status
+                      <select id="member-status">
+                        <option value="AKTIF">Aktif</option>
+                        <option value="ARWAH">Arwah</option>
+                      </select>
+                    </label>
+                  </div>
+                </section>
                 <p id="member-form-message" role="status" aria-live="polite"></p>
-                <button id="member-save" class="catalog-gold-button" type="submit">Simpan Ahli</button>
+                <div class="member-form-actions">
+                  <button id="member-cancel" class="light-button" type="button">Batal</button>
+                  <button id="member-save" class="member-save-button" type="submit"><span aria-hidden="true">✓</span> Simpan Ahli</button>
+                </div>
               </form>
+            </dialog>
+            <dialog id="member-profile-check-dialog" class="member-dialog member-check-dialog" aria-labelledby="member-profile-check-title">
+              <div class="member-dialog-header">
+                <h2 id="member-profile-check-title">Semak Profil Ahli</h2>
+                <button id="member-profile-check-close" class="light-button" type="button" aria-label="Tutup">×</button>
+              </div>
+              <form id="member-profile-check-search" class="member-check-search">
+                <input id="member-profile-check-query" type="search" maxlength="150" placeholder="Cari nama, No. KP/Pasport atau No. ID" />
+                <button class="catalog-gold-button" type="submit">Cari</button>
+              </form>
+              <p id="member-profile-check-message" role="status" aria-live="polite"></p>
+              <div class="member-check-layout">
+                <div id="member-profile-check-results" class="member-check-results"></div>
+                <article id="member-profile-check-detail" class="member-check-detail">Pilih seorang ahli untuk melihat profil.</article>
+              </div>
+            </dialog>
+            <dialog id="member-plan-check-dialog" class="member-dialog member-check-dialog" aria-labelledby="member-plan-check-title">
+              <div class="member-dialog-header">
+                <h2 id="member-plan-check-title">Semak Plan Ahli</h2>
+                <button id="member-plan-check-close" class="light-button" type="button" aria-label="Tutup">×</button>
+              </div>
+              <form id="member-plan-check-search" class="member-check-search">
+                <input id="member-plan-check-query" type="search" maxlength="150" placeholder="Cari nama, No. KP/Pasport atau No. ID" />
+                <button class="catalog-gold-button" type="submit">Cari</button>
+              </form>
+              <p id="member-plan-check-message" role="status" aria-live="polite"></p>
+              <div class="member-check-layout">
+                <div id="member-plan-check-results" class="member-check-results"></div>
+                <article id="member-plan-check-detail" class="member-check-detail">Pilih seorang ahli untuk menyemak plan.</article>
+              </div>
+            </dialog>
+            <dialog id="member-purchase-dialog" class="member-dialog member-purchase-dialog" aria-labelledby="member-purchase-title">
+              <div class="member-dialog-header">
+                <h2 id="member-purchase-title">Key in pembelian</h2>
+                <button id="member-purchase-close" class="light-button" type="button" aria-label="Tutup">×</button>
+              </div>
+              <p>Cari ahli, kemudian isi pembelian dan lampirkan resit (Ctrl+V atau pilih fail).</p>
+              <div id="member-purchase-selected-member" class="member-purchase-selected"></div>
+              <form id="member-purchase-form" autocomplete="off">
+                <section class="member-purchase-member" id="member-purchase-member-section">
+                  <h3>AHLI</h3>
+                  <div class="member-check-search">
+                    <input id="member-purchase-member-query" type="search" maxlength="150" placeholder="Cari nama, No. KP/Pasport atau No. ID" />
+                    <button id="member-purchase-member-search" class="catalog-gold-button" type="button">Cari</button>
+                  </div>
+                  <div id="member-purchase-member-results" class="member-check-results member-purchase-results"></div>
+                </section>
+                <section class="member-purchase-entry">
+                  <h3>PEMBELIAN KEMPEN (RM)</h3>
+                  <div class="member-purchase-grid">
+                    <label>Plan *
+                      <input id="member-purchase-plan-search" type="search" maxlength="150" placeholder="Cari plan..." />
+                      <select id="member-purchase-plan" required><option value="">Pilih plan</option></select>
+                    </label>
+                    <label>Amaun (RM) *
+                      <input id="member-purchase-amount" type="text" inputmode="decimal" maxlength="24" placeholder="0.00" required />
+                    </label>
+                    <label>Tarikh pembelian *
+                      <input id="member-purchase-date" type="date" required />
+                    </label>
+                    <label>Status
+                      <select id="member-purchase-status">
+                        <option value="AKTIF">Aktif</option>
+                        <option value="DIPERIKSA">Diperiksa</option>
+                        <option value="BATAL">Batal</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div class="member-purchase-grid">
+                    <label>No. Rujukan *
+                      <input id="member-purchase-reference" type="text" maxlength="80" required />
+                      <small id="member-purchase-reference-status">No. rujukan wajib diisi.</small>
+                    </label>
+                    <label>Lampiran resit
+                      <div id="member-purchase-drop" class="member-purchase-drop" tabindex="0">
+                        <span>+ Tampal tangkapan skrin atau pilih fail</span>
+                        <small>JPG, PNG, WEBP atau PDF · maksimum 10 MB</small>
+                        <input id="member-purchase-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden />
+                      </div>
+                    </label>
+                  </div>
+                  <label class="member-purchase-option">
+                    <input id="member-purchase-no-receipt" type="checkbox" />
+                    Simpan tanpa resit (Super Admin / Master Admin)
+                  </label>
+                  <label>Catatan
+                    <input id="member-purchase-note" type="text" maxlength="500" placeholder="Catatan (pilihan)" />
+                  </label>
+                  <p id="member-purchase-message" role="status" aria-live="polite"></p>
+                  <button id="member-purchase-save" class="catalog-gold-button" type="submit">Simpan Pembelian</button>
+                </section>
+              </form>
+            </dialog>
+            <dialog id="member-purchase-check-dialog" class="member-dialog member-check-dialog" aria-labelledby="member-purchase-check-title">
+              <div class="member-dialog-header">
+                <h2 id="member-purchase-check-title">Semak Pembelian</h2>
+                <button id="member-purchase-check-close" class="light-button" type="button" aria-label="Tutup">×</button>
+              </div>
+              <form id="member-purchase-check-search" class="member-check-search">
+                <input id="member-purchase-check-query" type="search" maxlength="80" placeholder="Masukkan No. Rujukan" />
+                <button class="catalog-gold-button" type="submit">Cari</button>
+              </form>
+              <p id="member-purchase-check-message" role="status" aria-live="polite"></p>
+              <article id="member-purchase-check-detail" class="member-check-detail">
+                Masukkan No. Rujukan pembelian untuk melihat rekod sementara.
+              </article>
+            </dialog>
+            <dialog id="purchase-import-dialog" class="member-dialog" aria-labelledby="purchase-import-title">
+              <div class="member-dialog-header">
+                <h2 id="purchase-import-title">Import Pembelian / Resit</h2>
+                <button id="purchase-import-close" class="light-button" type="button" aria-label="Tutup">×</button>
+              </div>
+              <p>Muat naik CSV/XLS/XLSX untuk pembelian atau JPG/PNG/WEBP/PDF/ZIP untuk resit. Tiada rekod dihantar ke Supabase.</p>
+              <pre id="purchase-import-result" class="catalog-import-result" role="status">Belum ada fail diproses.</pre>
+              <div class="member-check-layout">
+                <section>
+                  <h3>Lajur Pembelian</h3>
+                  <code>no_id,nama_ahli,no_ruid,pembayar,nama_plan,amaun,tarikh_buka,tarikh_pembelian,catatan</code>
+                </section>
+                <section>
+                  <h3>Pautan Resit</h3>
+                  <p>Nama fail resit atau ZIP mesti mengandungi No. Rujukan, contohnya <code>R-001.jpg</code>.</p>
+                </section>
+              </div>
             </dialog>
           </section>
           <section class="console-view catalog-view" data-view="plans" aria-labelledby="catalog-title" hidden>

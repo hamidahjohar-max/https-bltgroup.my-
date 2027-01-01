@@ -48,7 +48,10 @@ Halaman admin boleh dibuka di `/admin.html`.
     kawalan status manual Reward dan import Reward dengan status tersebut.
 11. Jalankan `supabase/migrations/20270101120000_members.sql` untuk jadual ahli,
     had akses dan audit. Ambil sandaran dahulu dan jangan jalankan dua kali.
-12. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
+12. Jalankan `supabase/migrations/20270101130000_member_purchases.sql` untuk
+    jadual pembelian, status, audit dan bucket `member-purchase-receipts`.
+    Data pembelian, rujukan, status dan resit disimpan secara berasingan.
+13. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
    `manage-admins`, dan deploy `manage-catalog`. Pastikan function boleh membaca
    nilai persekitaran Supabase yang sedia ada. Hanya selepas itu terbitkan
    perubahan frontend. Jika frontend diterbitkan dahulu, pengurusan katalog
@@ -153,9 +156,21 @@ belum dibina.
 Fungsi **Semak Plan Ahli** belum dibina; apabila dibina, aksesnya hanya untuk
 Master dan Super Admin.
 
-Pembelian, kempen, penyata bank dan penguatkuasaan akses pada data tersebut
-belum dibina. Jangan masukkan data pembelian sebenar sehingga RLS, kebenaran
-terperinci dan audit modul berkenaan telah dibina dan diuji di pelayan.
+### Pembelian
+
+Selepas migration dan function deploy, Master, Super, Admin Khas dan Admin Data
+boleh merekod pembelian. Finance Controller tidak boleh key-in. Setiap pembelian
+memaut ahli dan plan, menyimpan amaun, tarikh, No. Rujukan, catatan dan status
+`AKTIF`, `DIPERIKSA` atau `BATAL`. No. Rujukan mestilah unik. Hanya Master dan
+Super boleh menetapkan status Batal atau Diperiksa; rekod lain kekal Aktif secara
+lalai.
+
+Resit JPG, PNG, WEBP atau PDF disimpan dalam bucket peribadi
+`member-purchase-receipts`, maksimum 10 MB setiap fail. Laluan resit disimpan
+bersama rekod pembelian dan tidak boleh dibaca secara terus oleh klien. Master
+dan Super boleh membenarkan pembelian tanpa resit; peranan lain memerlukan resit.
+Semak pembelian mengikut No. Rujukan hanya untuk Master dan Super. Kempen,
+penyata bank, import berkala dan audit pengguna belum dibina sepenuhnya.
 
 Apabila modul data dibina, keperluan yang telah dipersetujui ialah:
 

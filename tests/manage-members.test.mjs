@@ -22,9 +22,14 @@ function mockApi(role) {
       if (url.endsWith("/auth/v1/user")) return json({ id });
       if (url.includes("/admin_users?")) return json([{ role }]);
       if (url.endsWith("/rpc/admin_members_ready")) return json(true);
+      if (url.endsWith("/rpc/admin_member_purchases_ready")) return json(true);
       if (url.endsWith("/rpc/manage_members")) {
         const action = JSON.parse(options.body).p_action;
         return json(action === "list" ? [] : { id, member_no: "BLJ-0001" });
+      }
+      if (url.endsWith("/rpc/manage_member_purchase")) {
+        const action = JSON.parse(options.body).p_action;
+        return json(action === "list" ? [] : { id });
       }
       return json({}, 404);
     },
@@ -99,4 +104,49 @@ test("list uses bounded pagination and does not cache member data", async () => 
   assert.equal(result.members.length, 50);
   assert.equal(result.hasMore, true);
   assert.equal((await handleRequest(request({ action: "list", search: "", offset: -1 }), env, api.fetcher)).status, 400);
+});
+
+test("purchase save validates role, reference, amount and receipt choice", async () => {
+  for (const role of ["master_admin", "super_admin"]) {
+    const api = mockApi(role);
+    const purchase = {
+      memberId: id, planId: id, reference: "R-001", amount: "100.50",
+      date: "2027-01-01", note: "", status: "AKTIF", noReceipt: true,
+    };
+    const response = await handleRequest(request({ action: "purchase-save", purchase }), env, api.fetcher);
+    assert.equal(response.status, 200);
+  }
+  for (const role of ["finance_controller", "campaign_admin"]) {
+    const api = mockApi(role);
+    const response = await handleRequest(request({
+      action: "purchase-save",
+      purchase: {
+        memberId: id, planId: id, reference: "R-001", amount: "100",
+        date: "2027-01-01", note: "", status: "BATAL", noReceipt: true,
+      },
+    }), env, api.fetcher);
+    if (role === "finance_controller") assert.equal(response.status, 403);
+    else assert.equal(response.status, 403);
+  }
+  const invalid = mockApi("master_admin");
+  assert.equal((await handleRequest(request({
+    action: "purchase-save",
+    purchase: {
+      memberId: id, planId: id, reference: "", amount: "0",
+      date: "invalid", note: "", status: "AKTIF", noReceipt: true,
+    },
+  }), env, invalid.fetcher)).status, 400);
+});
+
+test("purchase checks and status changes are master/super only", async () => {
+  for (const role of ["master_admin", "super_admin"]) {
+    const api = mockApi(role);
+    assert.equal((await handleRequest(request({ action: "purchase-list", reference: "R-" }), env, api.fetcher)).status, 200);
+    assert.equal((await handleRequest(request({ action: "purchase-get", id }), env, api.fetcher)).status, 200);
+    assert.equal((await handleRequest(request({ action: "purchase-set-status", id, status: "DIPERIKSA" }), env, api.fetcher)).status, 200);
+  }
+  for (const role of ["campaign_admin", "data_admin", "finance_controller"]) {
+    const api = mockApi(role);
+    assert.equal((await handleRequest(request({ action: "purchase-list", reference: "" }), env, api.fetcher)).status, 403);
+  }
 });

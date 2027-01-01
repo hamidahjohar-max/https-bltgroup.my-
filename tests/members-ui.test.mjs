@@ -14,11 +14,13 @@ async function setup(role = "master_admin") {
       this.listeners = {};
       this.open = false;
       this.disabled = false;
+      this.classList = { add() {}, remove() {} };
     }
     addEventListener(type, handler) { this.listeners[type] = handler; }
     append(...children) { this.children.push(...children); }
     replaceChildren(...children) { this.children = children; }
     reset() {}
+    querySelector() { return new Element("drop-child"); }
     showModal() { this.open = true; }
     close() { this.open = false; this.listeners.close?.(); }
   }
@@ -31,7 +33,11 @@ async function setup(role = "master_admin") {
   const client = {
     functions: { invoke: async (_name, { body }) => {
       calls.push(body);
-      if (body.action === "capabilities") return { data: { members: true }, error: null };
+      if (body.action === "capabilities") return { data: { members: true, purchases: true }, error: null };
+      if (body.action === "list" && _name === "manage-catalog") return { data: { catalogPlans: [
+        { id: "closed-plan", name: "Plan Closed", is_active: false },
+        { id: "open-plan", name: "Plan Active", is_active: true },
+      ] }, error: null };
       if (body.action === "list") return { data: { members: [{
         id: "record", member_no: "BLJ-0001", name: "Test", identity_no: "0000123",
         phone: "0123", bank: "Bank", status: "ARWAH",
@@ -54,6 +60,7 @@ test("master can add and edit members, preserving textual numbers", async () => 
   const { element, calls } = await setup();
   assert.equal(element("member-add").disabled, false);
   element("member-add").listeners.click();
+  assert.equal(element("member-dialog-title").textContent, "Tambah Ahli Baru");
   assert.equal(element("member-status").value, "AKTIF");
   assert.equal(element("member-no").value, "");
   element("member-name").value = "Test";
@@ -81,4 +88,63 @@ test("finance can view member details but not edit, and logout clears them", asy
   controller.clear();
   assert.equal(element("member-list").children.length, 0);
   assert.equal(element("member-dialog").open, false);
+});
+
+test("profile check is available to all approved roles but plan check is master/super only", async () => {
+  const master = await setup("master_admin");
+  assert.equal(master.element("member-profile-check").disabled, false);
+  assert.equal(master.element("member-plan-check").disabled, false);
+  master.element("member-profile-check").listeners.click();
+  assert.equal(master.element("member-profile-check-dialog").open, true);
+  master.element("member-profile-check-query").value = "Test";
+  master.element("member-profile-check-search").listeners.submit({ preventDefault() {} });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(master.element("member-profile-check-results").children.length, 1);
+  master.element("member-profile-check-results").children[0].listeners.click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(master.element("member-profile-check-detail").children.length, 1);
+
+  const finance = await setup("finance_controller");
+  assert.equal(finance.element("member-profile-check").disabled, false);
+  assert.equal(finance.element("member-plan-check").disabled, true);
+  finance.element("member-plan-check").listeners.click();
+  assert.equal(finance.element("member-plan-check-dialog").open, false);
+
+  const campaign = await setup("campaign_admin");
+  assert.equal(campaign.element("member-profile-check").disabled, false);
+  assert.equal(campaign.element("member-plan-check").disabled, true);
+});
+
+test("purchase UI exposes closed-plan entry fields and receipt controls", async () => {
+  const html = await readFile(new URL("../admin.html", import.meta.url), "utf8");
+  assert.match(html, /id="member-purchase"/);
+  assert.match(html, /id="member-purchase-plan"/);
+  assert.match(html, /id="member-purchase-amount"/);
+  assert.match(html, /id="member-purchase-date"/);
+  assert.match(html, /id="member-purchase-reference"/);
+  assert.match(html, /id="member-purchase-file"/);
+  assert.match(html, /id="member-purchase-no-receipt"/);
+  assert.match(html, /id="member-purchase-check"/);
+  assert.match(html, /id="member-purchase-check-query"/);
+  assert.match(html, /id="purchase-import-data"/);
+  assert.match(html, /id="purchase-import-receipts"/);
+  assert.match(html, /id="purchase-import-template"/);
+  assert.match(html, /id="member-purchase-status"/);
+  assert.match(html, /<option value="DIPERIKSA">Diperiksa<\/option>/);
+  assert.match(html, /<option value="BATAL">Batal<\/option>/);
+});
+
+test("purchase reference check is only enabled for master and super", async () => {
+  const master = await setup("master_admin");
+  assert.equal(master.element("member-purchase-check").disabled, false);
+  master.element("member-purchase-check").listeners.click();
+  assert.equal(master.element("member-purchase-check-dialog").open, true);
+
+  const superAdmin = await setup("super_admin");
+  assert.equal(superAdmin.element("member-purchase-check").disabled, false);
+
+  for (const role of ["campaign_admin", "data_admin", "finance_controller"]) {
+    const restricted = await setup(role);
+    assert.equal(restricted.element("member-purchase-check").disabled, true);
+  }
 });

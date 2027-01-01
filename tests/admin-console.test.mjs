@@ -244,6 +244,17 @@ test("catalog preview renders saved tiers and respects delete permission", async
   assert.match(element("reward-preview-detail").textContent, /Tiada Reward/);
 });
 
+test("dashboard uses sidebar navigation and compact member controls", async () => {
+  const html = await readFile(new URL("../admin.html", import.meta.url), "utf8");
+  assert.match(html, /<span>Dashboard<\/span>/);
+  assert.match(html, /<span>Masterlist Ahli<\/span>/);
+  assert.match(html, /<span>Pembayar<\/span>/);
+  assert.match(html, /<span>Urus Reward<\/span>/);
+  assert.match(html, /<span>Katalog Reward<\/span>/);
+  assert.match(html, /class="dashboard-heading"/);
+  assert.match(html, /id="member-purchase"/);
+});
+
 test("plan and reward forms identify payers as Pembayar", async () => {
   const html = await readFile(new URL("../admin.html", import.meta.url), "utf8");
   assert.match(html, /data-catalog-tab="settings"[^>]*>Pembayar<\/button>/);
