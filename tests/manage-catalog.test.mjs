@@ -37,7 +37,9 @@ function mockApi(role = "campaign_admin") {
     if (url.includes("/rpc/admin_catalog_import_ready")) return json(true);
     if (url.includes("/rpc/admin_reward_delete_ready")) return json(true);
     if (url.includes("/rpc/admin_catalog_super_delete_ready")) return json(true);
+    if (url.includes("/rpc/admin_catalog_auto_status_ready")) return json(true);
     if (url.includes("/rpc/import_catalog_plan")) return json({ id });
+    if (url.includes("/rpc/import_reward_plan")) return json({ id });
     if (url.includes("/rpc/manage_catalog_record")) return json({ id });
     if (url.includes("/rpc/manage_catalog_record_with_tiers")) return json({ id });
     if (url.includes("/rpc/manage_catalog_lifecycle")) return json({ id });
@@ -65,6 +67,7 @@ test("finance can list catalog plans but cannot change them", async () => {
   assert.equal((await handleRequest(request({ action: "list" }), env, api.fetcher)).status, 200);
   for (const action of [
     "save-payer", "save-catalog-plan", "save-reward-plan", "import-catalog-plan", "delete-reward-plan",
+    "import-reward-plan", "set-reward-plan-status",
     "set-catalog-plan-status", "set-catalog-plan-category", "delete-catalog-plan", "delete-payer",
   ]) {
     const response = await handleRequest(request({
@@ -80,7 +83,11 @@ test("campaign admins can list catalog data", async () => {
   const api = mockApi();
   const result = await handleRequest(request({ action: "list" }), env, api.fetcher);
   assert.equal(result.status, 200);
-  assert.deepEqual(await result.json(), { payers: [{ id, name: "Billion" }], catalogPlans: [], rewardPlans: [] });
+  const data = await result.json();
+  assert.deepEqual(data.payers, [{ id, name: "Billion" }]);
+  assert.deepEqual(data.catalogPlans, []);
+  assert.deepEqual(data.rewardPlans, []);
+  assert.equal(typeof data.serverTime, "number");
 });
 
 test("master, super and campaign admins can edit catalog plans", async () => {
@@ -100,7 +107,7 @@ test("catalog reports computed tier-total support", async () => {
   const response = await handleRequest(request({ action: "capabilities" }), env, api.fetcher);
   assert.deepEqual(await response.json(), {
     catalog: true, tierTotals: true, masterOnlyDelete: false, catalogDeleteRoles: true,
-    catalogImports: true, rewardDelete: true,
+    catalogImports: true, rewardDelete: true, autoStatus: true,
   });
 });
 
@@ -130,6 +137,34 @@ test("super deletion is advertised only when its database migration is ready", a
   const capabilities = await response.json();
   assert.equal(capabilities.catalogDeleteRoles, false);
   assert.equal(capabilities.masterOnlyDelete, true);
+});
+
+test("automatic status is unavailable until its migration is installed", async () => {
+  const api = mockApi();
+  const response = await handleRequest(request({ action: "capabilities" }), env, (url, options) =>
+    url.includes("/rpc/admin_catalog_auto_status_ready") ? json({}, 404) : api.fetcher(url, options));
+  assert.equal((await response.json()).autoStatus, false);
+});
+
+test("reward manual status and inactive import use the privileged RPCs", async () => {
+  for (const role of ["master_admin", "super_admin", "campaign_admin"]) {
+    const api = mockApi(role);
+    const status = await handleRequest(request({ action: "set-reward-plan-status", id, isActive: false }), env, api.fetcher);
+    assert.equal(status.status, 200);
+    const invalid = await handleRequest(request({ action: "set-reward-plan-status", id, isActive: "false" }), env, api.fetcher);
+    assert.equal(invalid.status, 400);
+    const imported = await handleRequest(request({
+      action: "import-reward-plan", name: "Reward", payerId: id, startsOn: "", endsOn: "",
+      catalogPlanIds: [id], isActive: false, tierConfig,
+    }), env, api.fetcher);
+    assert.equal(imported.status, 200);
+    const rpc = api.calls.find((call) => call.url.endsWith("/rpc/import_reward_plan"));
+    assert.equal(JSON.parse(rpc.options.body).p_is_active, false);
+    assert.equal((await handleRequest(request({
+      action: "import-reward-plan", id, name: "Reward", payerId: id,
+      catalogPlanIds: [id], isActive: false, tierConfig,
+    }), env, api.fetcher)).status, 400);
+  }
 });
 
 test("plan import creates a new record with its status atomically", async () => {

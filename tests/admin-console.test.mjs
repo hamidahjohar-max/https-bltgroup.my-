@@ -203,13 +203,14 @@ test("catalog preview renders saved tiers and respects delete permission", async
   };
   const options = {
     plans: [plan], payers: [{ id: "c1", name: "BILLION" }], selectedId: null,
-    canEdit: true, canDelete: false, onSelect() {}, onEdit() {}, onDelete() {},
+    today: "2026-10-01", canEdit: true, canDelete: false, onSelect() {}, onEdit() {}, onDelete() {},
   };
   assert.equal(context.renderCatalogPreview(options), "p1");
   assert.match(element("catalog-preview-detail").textContent, /8,300,000/);
   assert.match(element("catalog-preview-detail").textContent, /Hadiah/);
   assert.match(element("catalog-preview-detail").textContent, /Tidak ditetapkan/);
   assert.match(element("catalog-preview-detail").textContent, /Pembayar: BILLION/);
+  assert.match(element("catalog-preview-detail").textContent, /BUKA/);
   assert.match(element("catalog-preview-detail").textContent, /Edit Plan/);
   assert.doesNotMatch(element("catalog-preview-detail").textContent, /Salin Plan/);
   assert.doesNotMatch(element("catalog-preview-detail").textContent, /Padam Plan/);
@@ -217,7 +218,7 @@ test("catalog preview renders saved tiers and respects delete permission", async
   assert.match(element("catalog-preview-detail").textContent, /Padam Plan/);
   context.renderCatalogPreview({ ...options, plans: [] });
   assert.match(element("catalog-preview-detail").textContent, /Tiada plan/);
-  const reward = { ...plan, id: "r1", name: "Reward A", catalog_plan_ids: ["p1"] };
+  const reward = { ...plan, id: "r1", name: "Reward A", is_active: false, catalog_plan_ids: ["p1"] };
   context.renderCatalogPreview({
     ...options, kind: "reward", plans: [reward], linkedPlans: [plan], canDelete: false,
   });
@@ -225,6 +226,7 @@ test("catalog preview renders saved tiers and respects delete permission", async
   assert.match(element("reward-preview-detail").textContent, /Plan ditag: RBO SI/);
   assert.match(element("reward-preview-detail").textContent, /8,300,000/);
   assert.match(element("reward-preview-detail").textContent, /Edit Reward/);
+  assert.match(element("reward-preview-detail").textContent, /TUTUP MANUAL/);
   assert.doesNotMatch(element("reward-preview-detail").textContent, /Padam Reward/);
   assert.doesNotMatch(element("reward-preview-detail").textContent, /TIDAK AKTIF|Salin Plan/);
   let deletedReward;
@@ -250,13 +252,14 @@ test("plan and reward forms identify payers as Pembayar", async () => {
   assert.match(html, /<label>Pembayar<select id="reward-plan-payer"/);
 });
 
-test("catalog remains hidden until the server confirms master-only deletion", async () => {
+test("catalog remains hidden until the server confirms automatic status and deletion support", async () => {
     for (const [capabilities, visible, importEnabled] of [
       [{ catalog: true }, false, false],
       [{ catalog: true, tierTotals: true }, false, false],
-      [{ catalog: true, tierTotals: true, masterOnlyDelete: true }, true, false],
-      [{ catalog: true, tierTotals: true, masterOnlyDelete: true, catalogImports: true }, true, true],
-      [{ catalog: true, tierTotals: true, catalogDeleteRoles: true, catalogImports: true }, true, true],
+      [{ catalog: true, tierTotals: true, masterOnlyDelete: true }, false, false],
+      [{ catalog: true, tierTotals: true, masterOnlyDelete: true, autoStatus: true }, true, false],
+      [{ catalog: true, tierTotals: true, masterOnlyDelete: true, autoStatus: true, catalogImports: true }, true, true],
+      [{ catalog: true, tierTotals: true, catalogDeleteRoles: true, autoStatus: true, catalogImports: true }, true, true],
     ]) {
       const elements = new Map();
       const element = (id) => {
@@ -267,6 +270,7 @@ test("catalog remains hidden until the server confirms master-only deletion", as
           querySelector() { return { disabled: false }; },
           replaceChildren() {},
         });
+
         return elements.get(id);
       };
       const client = {
@@ -296,9 +300,29 @@ test("catalog remains hidden until the server confirms master-only deletion", as
         location: { hash: "" }, sessionStorage: { getItem: () => null, removeItem() {} },
         URLSearchParams, setTimeout,
       });
+
       await new Promise((resolve) => setImmediate(resolve));
       assert.equal(element("catalog-content").hidden, !visible);
       assert.equal(element("catalog-import").disabled, !importEnabled);
       assert.equal(element("campaign-import").disabled, !importEnabled);
     }
   });
+
+test("automatic status follows inclusive Malaysia dates and manual closure", async () => {
+  const document = {
+    body: { classList: { toggle() {} } },
+    getElementById: () => ({ addEventListener() {}, textContent: "" }),
+    querySelectorAll: () => [],
+  };
+  const context = { document, window: {} };
+  runInNewContext(await readFile(new URL("../admin.js", import.meta.url), "utf8"), context);
+  const record = { is_active: true, starts_on: "2027-01-02", ends_on: "2027-01-03" };
+  assert.equal(context.malaysiaDate(new Date("2027-01-01T15:59:59Z")), "2027-01-01");
+  assert.equal(context.malaysiaDate(new Date("2027-01-01T16:00:00Z")), "2027-01-02");
+  assert.equal(context.catalogStatus(record, "2027-01-01").text, "BELUM BUKA");
+  assert.equal(context.catalogStatus(record, "2027-01-02").text, "BUKA");
+  assert.equal(context.catalogStatus(record, "2027-01-03").text, "BUKA");
+  assert.equal(context.catalogStatus(record, "2027-01-04").text, "TUTUP");
+  assert.equal(context.catalogStatus({ ...record, is_active: false }, "2027-01-02").text, "TUTUP MANUAL");
+  assert.equal(context.catalogStatus({ is_active: true, starts_on: null, ends_on: null }, "2027-01-02").text, "BUKA");
+});

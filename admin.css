@@ -548,6 +548,7 @@ body.is-authenticated {
 .catalog-file-actions select { min-height: 38px; padding: 6px 10px; border: 1px solid #587a9b; border-radius: 8px; color: #eef5ff; background: #102d4c; }
 .catalog-file-actions label { color: #bfd0e3; font-size: 13px; }
 .catalog-import-result { white-space: pre-wrap; overflow-wrap: anywhere; color: #ffe294; font: inherit; }
+.catalog-status-toggle { display: block; margin-top: 6px; }
 .catalog-tab-active, .catalog-gold-button {
   display: grid;
   place-items: center;

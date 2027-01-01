@@ -8,12 +8,12 @@
     <meta http-equiv="Expires" content="0" />
     <title>Admin — Billion Tribe</title>
     <link rel="icon" href="billion-journey-logo.jpeg" type="image/jpeg" />
-    <link rel="stylesheet" href="admin.css?v=admin-single-row-20270101" />
+    <link rel="stylesheet" href="admin.css?v=admin-auto-status-20270101" />
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
     <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@e965/xlsx@0.20.3/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
-    <script defer src="catalog-files.js?v=20270101"></script>
-    <script defer src="admin.js?v=admin-super-delete-20270101"></script>
+    <script defer src="catalog-files.js?v=20270101-auto-status"></script>
+    <script defer src="admin.js?v=admin-auto-status-20270101"></script>
   </head>
   <body>
     <header class="admin-header">
@@ -186,7 +186,7 @@
               <button id="catalog-export" class="light-button" type="button">Eksport</button>
               <button id="catalog-template" class="light-button" type="button">Templat</button>
             </div>
-            <p class="catalog-notice">Muat turun templat baharu. Setiap baris ialah satu tier; ulang nama dan butiran plan untuk tier tambahan. Rekod sedia ada tidak diubah.</p>
+            <p class="catalog-notice">Setiap baris ialah satu tier. Status dalam fail ialah kawalan manual (AKTIF atau TIDAK AKTIF); paparan sebenar turut mengikut tarikh. Rekod sedia ada tidak diubah.</p>
             <pre id="catalog-import-result" class="catalog-import-result" role="status" hidden></pre>
             <section class="catalog-panel" aria-labelledby="add-plan-title" data-catalog-management>
               <h2 id="add-plan-title">TAMBAH PLAN</h2>
@@ -258,8 +258,8 @@
                   <label for="catalog-preview-status" class="sr-only">Tapis status plan</label>
                   <select id="catalog-preview-status">
                     <option value="">Semua status</option>
-                    <option value="active">Aktif</option>
-                    <option value="inactive">Tidak aktif</option>
+                    <option value="active">Buka</option>
+                    <option value="inactive">Belum buka / Tutup</option>
                   </select>
                   <div id="catalog-preview-list" class="catalog-preview-list"></div>
                 </div>
@@ -294,7 +294,7 @@
                 <button id="campaign-export" class="light-button" type="button">Eksport</button>
                 <button id="campaign-template" class="light-button" type="button">Templat</button>
               </div>
-              <p class="catalog-notice">Setiap baris ialah satu tier. Isi nama Plan yang ditag dalam lajur plan_ditag; pisahkan beberapa nama dengan |.</p>
+              <p class="catalog-notice">Setiap baris ialah satu tier. Pisahkan nama Plan yang ditag dengan |. Status dalam fail ialah kawalan manual (AKTIF atau TIDAK AKTIF); paparan sebenar turut mengikut tarikh.</p>
               <pre id="campaign-import-result" class="catalog-import-result" role="status" hidden></pre>
               <section class="catalog-panel" aria-labelledby="add-reward-title" data-catalog-management>
                 <h2 id="add-reward-title">TAMBAH REWARD</h2>
@@ -335,8 +335,8 @@
                 <h2 id="reward-list-title">SENARAI REWARD</h2>
                 <div class="table-wrap">
                   <table class="member-table">
-                    <thead><tr><th>NAMA REWARD</th><th>KATALOG PLAN</th><th>PEMBAYAR</th><th>TEMPOH</th><th>TINDAKAN</th></tr></thead>
-                    <tbody id="reward-plan-list"><tr><td class="no-member-data" colspan="5">Senarai Reward sedang dimuatkan.</td></tr></tbody>
+                    <thead><tr><th>NAMA REWARD</th><th>KATALOG PLAN</th><th>PEMBAYAR</th><th>TEMPOH</th><th>STATUS</th><th>TINDAKAN</th></tr></thead>
+                    <tbody id="reward-plan-list"><tr><td class="no-member-data" colspan="6">Senarai Reward sedang dimuatkan.</td></tr></tbody>
                   </table>
                 </div>
               </section>

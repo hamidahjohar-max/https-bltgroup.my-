@@ -44,7 +44,9 @@ Halaman admin boleh dibuka di `/admin.html`.
 9. Jalankan `supabase/migrations/20270101100000_reward_delete.sql` untuk
    membolehkan Master dan Super Admin memadam Reward dan jadual tiernya, serta
    memberi Super Admin akses padam Plan dan pembayar.
-10. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
+10. Jalankan `supabase/migrations/20270101110000_catalog_auto_status.sql` untuk
+    kawalan status manual Reward dan import Reward dengan status tersebut.
+11. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
    `manage-admins`, dan deploy `manage-catalog`. Pastikan function boleh membaca
    nilai persekitaran Supabase yang sedia ada. Hanya selepas itu terbitkan
    perubahan frontend. Jika frontend diterbitkan dahulu, pengurusan katalog
@@ -64,12 +66,22 @@ Role `admin` ialah peranan lama, bukan pelantikan automatik kepada peranan bahar
 
 **Skop semasa:** pengurusan akaun admin serta Katalog Plan, Reward dan
 pembayar tersedia. Data pembayar dan katalog sedia ada dikekalkan. Master admin,
-super admin dan admin khas boleh menukar pembayar dan status aktif plan secara manual. Hanya
+super admin dan admin khas boleh menukar pembayar dan menutup Plan atau Reward
+secara manual. Hanya
 master dan super admin boleh memadam Reward, plan yang tidak dipautkan kepada Reward atau
 pembayar yang tidak digunakan oleh plan atau Reward. Memadam Reward turut memadam
 jadual tier dan pautan Reward, tetapi tidak memadam Plan yang ditag.
 Tarikh buka wajib diisi untuk Katalog
 Plan; tarikh tutup pilihan.
+Status Plan dan Reward dipaparkan secara automatik menggunakan masa Malaysia:
+sebelum tarikh buka ialah `BELUM BUKA`, dari tarikh buka hingga tarikh tutup
+termasuk kedua-dua tarikh ialah `BUKA`, dan selepas tarikh tutup ialah `TUTUP`.
+Tarikh Reward yang kosong tidak menghadkan status pada bahagian tarikh tersebut.
+`Tutup manual` mengatasi tarikh; `Guna status automatik` membuang penutupan
+manual tanpa mengatasi tarikh. Paparan menggunakan masa pelayan dan menyemak
+pertukaran hari semasa halaman dibuka. Status ini belum mengawal pembelian;
+apabila modul pembelian dibina, admin mesti boleh merekod pembelian walaupun
+Plan atau Reward sudah tutup.
 Import, eksport dan templat tersedia dalam CSV, Excel `.xlsx` dan `.xls` selepas
 migrasi dan function terkini diterbitkan.
 Kiraan rekod ahli belum dipaparkan kerana modul ahli belum disambungkan. Hanya
@@ -93,7 +105,9 @@ bukan portal ahli. Laporan ahli belum dibina.
 2. Satu baris mewakili satu tier; ulang nama pembayar dan rekod, tarikh,
    status atau plan ditag, dan nama lajur yang sama untuk setiap tier rekod.
    Gunakan tarikh `YYYY-MM-DD` atau `DD/MM/YYYY`; tarikh buka Plan wajib diisi.
-   Status Plan ialah `AKTIF` atau `TIDAK AKTIF`. Isi nama modal dan amaun modal
+   Status dalam fail ialah kawalan manual: `AKTIF` bermaksud ikut tarikh dan
+   `TIDAK AKTIF` bermaksud tutup manual, untuk Plan dan Reward. Templat Reward
+   lama tanpa lajur status dianggap `AKTIF`. Isi nama modal dan amaun modal
    positif, serta nama dan amaun bagi lajur tambahan yang digunakan.
 3. Bagi Reward, isi `plan_ditag` dengan nama Plan sedia ada untuk pembayar yang
    sama; pisahkan nama dengan `|`. Nama Plan yang mengandungi `|` tidak boleh

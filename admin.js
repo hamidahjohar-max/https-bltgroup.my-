@@ -152,9 +152,24 @@ document.querySelectorAll("[data-catalog-tab]").forEach((tab) => {
   tab.addEventListener("click", () => selectCatalogTab(tab));
 });
 
+function malaysiaDate(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kuala_Lumpur", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(now);
+  const part = (type) => parts.find((item) => item.type === type).value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+function catalogStatus(record, today = malaysiaDate()) {
+  if (record.is_active === false) return { text: "TUTUP MANUAL", open: false };
+  if (record.starts_on && today < record.starts_on) return { text: "BELUM BUKA", open: false };
+  if (record.ends_on && today > record.ends_on) return { text: "TUTUP", open: false };
+  return { text: "BUKA", open: true };
+}
+
 function renderCatalogPreview({
   plans, payers, selectedId, canEdit, canDelete, onSelect, onEdit, onDelete,
-  kind = "plan", linkedPlans = [],
+  kind = "plan", linkedPlans = [], today = malaysiaDate(),
 }) {
   const isReward = kind === "reward";
   const name = isReward ? "Reward" : "plan";
@@ -183,12 +198,11 @@ function renderCatalogPreview({
     const info = document.createElement("small");
     info.textContent = `${date(plan.starts_on)} – ${date(plan.ends_on)} · ${payerNames.get(plan.payer_id) || "—"}`;
     button.append(title);
-    if (!isReward) {
-      const status = document.createElement("span");
-      status.className = `plan-status ${plan.is_active ? "is-active" : "is-inactive"}`;
-      status.textContent = plan.is_active ? "AKTIF" : "TIDAK AKTIF";
-      button.append(status);
-    }
+    const state = catalogStatus(plan, today);
+    const status = document.createElement("span");
+    status.className = `plan-status ${state.open ? "is-active" : "is-inactive"}`;
+    status.textContent = state.text;
+    button.append(status);
     button.append(info);
     button.addEventListener("click", () => onSelect(plan.id));
     list.append(button);
@@ -197,12 +211,11 @@ function renderCatalogPreview({
   const heading = document.createElement("h3");
   heading.textContent = selected.name;
   detail.append(heading);
-  if (!isReward) {
-    const status = document.createElement("span");
-    status.className = `plan-status ${selected.is_active ? "is-active" : "is-inactive"}`;
-    status.textContent = selected.is_active ? "AKTIF" : "TIDAK AKTIF";
-    detail.append(status);
-  }
+  const selectedStatus = catalogStatus(selected, today);
+  const status = document.createElement("span");
+  status.className = `plan-status ${selectedStatus.open ? "is-active" : "is-inactive"}`;
+  status.textContent = selectedStatus.text;
+  detail.append(status);
   const meta = document.createElement("p");
   meta.className = "catalog-preview-meta";
   meta.textContent = `Tarikh buka: ${date(selected.starts_on)} · Tarikh tutup: ${date(selected.ends_on)} · Pembayar: ${payerNames.get(selected.payer_id) || "—"}`;
@@ -382,6 +395,8 @@ if (!window.supabase) {
     let payers = [];
     let plans = [];
     let rewards = [];
+    let serverClockOffset = 0;
+    const statusToday = () => malaysiaDate(new Date(Date.now() + serverClockOffset));
     let previewSelectedId = null;
     let rewardPreviewSelectedId = null;
     const tierBuilders = new Map();
@@ -632,9 +647,9 @@ if (!window.supabase) {
       const status = $("catalog-preview-status").value;
       const visiblePlans = plans.filter((plan) =>
         (!search || plan.name.toLocaleLowerCase().includes(search)) &&
-        (!status || (status === "active" ? plan.is_active : !plan.is_active)));
+        (!status || (status === "active" ? catalogStatus(plan, statusToday()).open : !catalogStatus(plan, statusToday()).open)));
       previewSelectedId = renderCatalogPreview({
-        plans: visiblePlans, payers, selectedId: previewSelectedId,
+        plans: visiblePlans, payers, selectedId: previewSelectedId, today: statusToday(),
         canEdit: catalogRoles.includes(currentRole), canDelete: canDeleteCatalog(),
         onSelect: (id) => { previewSelectedId = id; updateCatalogPreview(); },
         onEdit: editCatalogPlan, onDelete: deleteCatalogPlan,
@@ -646,7 +661,7 @@ if (!window.supabase) {
         !search || reward.name.toLocaleLowerCase().includes(search));
       rewardPreviewSelectedId = renderCatalogPreview({
         kind: "reward", plans: visibleRewards, linkedPlans: plans, payers,
-        selectedId: rewardPreviewSelectedId, canEdit: catalogRoles.includes(currentRole),
+        selectedId: rewardPreviewSelectedId, today: statusToday(), canEdit: catalogRoles.includes(currentRole),
         canDelete: rewardDeleteReady && canDeleteCatalog(),
         onSelect: (id) => { rewardPreviewSelectedId = id; updateRewardPreview(); },
         onEdit: editRewardPlan, onDelete: deleteRewardPlan,
@@ -756,23 +771,7 @@ if (!window.supabase) {
         row.append(campaignCell);
         const recordCell = addCell(row, "—");
         recordCell.title = "Kiraan ahli akan tersedia selepas modul ahli disambungkan.";
-        const statusCell = document.createElement("td");
-        const status = document.createElement(catalogRoles.includes(currentRole) ? "button" : "span");
-        status.className = `plan-status ${plan.is_active ? "is-active" : "is-inactive"}`;
-        status.textContent = plan.is_active ? "AKTIF" : "TIDAK AKTIF";
-        if (status.tagName === "BUTTON") {
-          status.type = "button";
-          status.setAttribute("aria-label", `Tukar status ${plan.name}`);
-          status.title = "Klik untuk tukar status";
-          status.addEventListener("click", () => {
-            void runLifecycle(
-              "set-catalog-plan-status", plan.id, { isActive: !plan.is_active },
-              "Status plan berjaya dikemas kini."
-            );
-          });
-        }
-        statusCell.append(status);
-        row.append(statusCell);
+        row.append(statusCell(plan, "plan"));
         const actions = document.createElement("td");
         if (catalogRoles.includes(currentRole)) {
           const edit = document.createElement("button");
@@ -799,7 +798,7 @@ if (!window.supabase) {
       if (!rewards.length) {
         const row = document.createElement("tr");
         const empty = document.createElement("td");
-        empty.colSpan = 5;
+        empty.colSpan = 6;
         empty.className = "no-member-data";
         empty.textContent = "Belum ada Reward.";
         row.append(empty);
@@ -813,6 +812,7 @@ if (!window.supabase) {
         addCell(row, reward.catalog_plan_ids.map((id) => planNames.get(id)).filter(Boolean).join(", "));
         addCell(row, payerNames.get(reward.payer_id));
         addCell(row, [reward.starts_on, reward.ends_on].filter(Boolean).join(" – ") || "—");
+        row.append(statusCell(reward, "reward"));
         const actions = document.createElement("td");
         const edit = document.createElement("button");
         edit.type = "button";
@@ -832,15 +832,55 @@ if (!window.supabase) {
         rewardList.append(row);
       }
     }
+    function statusCell(record, kind) {
+      const cell = document.createElement("td");
+      const state = catalogStatus(record, statusToday());
+      const badge = document.createElement("span");
+      badge.className = `plan-status ${state.open ? "is-active" : "is-inactive"}`;
+      badge.textContent = state.text;
+      cell.append(badge);
+      if (catalogRoles.includes(currentRole)) {
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "text-button catalog-status-toggle";
+        toggle.textContent = record.is_active === false ? "Guna status automatik" : "Tutup manual";
+        toggle.setAttribute("aria-label", `${toggle.textContent} ${record.name}`);
+        toggle.addEventListener("click", () => {
+          void runLifecycle(
+            kind === "plan" ? "set-catalog-plan-status" : "set-reward-plan-status",
+            record.id, { isActive: record.is_active === false },
+            "Kawalan status berjaya dikemas kini."
+          );
+        });
+        cell.append(toggle);
+      }
+      return cell;
+    }
+    function updateSummary() {
+      const activeCount = plans.filter((plan) => catalogStatus(plan, statusToday()).open).length;
+      $("catalog-summary").textContent =
+        `${plans.length} plan · ${activeCount} buka. Status mengikut tarikh Malaysia atau tutup manual.`;
+    }
     async function loadCatalog() {
       const data = await manageCatalog({ action: "list" });
+      if (!Number.isFinite(data.serverTime)) throw new Error("Masa pelayan tidak dapat dibaca.");
+      serverClockOffset = data.serverTime - Date.now();
       payers = data.payers;
       plans = data.catalogPlans;
       rewards = data.rewardPlans;
-      const activeCount = plans.filter((plan) => plan.is_active).length;
-      $("catalog-summary").textContent =
-        `${plans.length} plan · ${activeCount} aktif. Status AKTIF/TIDAK AKTIF ditetapkan secara manual.`;
+      updateSummary();
       renderCatalog();
+    }
+    let statusDate = statusToday();
+    if (typeof window.setInterval === "function") {
+      window.setInterval(() => {
+        const today = statusToday();
+        if (today !== statusDate) {
+          statusDate = today;
+          updateSummary();
+          renderCatalog();
+        }
+      }, 60000);
     }
     async function runLifecycle(action, id, details, successText) {
       try {
@@ -1231,6 +1271,7 @@ if (!window.supabase) {
         const capabilities = await manageCatalog({ action: "capabilities" });
         if (currentRefresh !== refreshNumber) return;
         if (capabilities.catalog !== true || capabilities.tierTotals !== true ||
+            capabilities.autoStatus !== true ||
             (capabilities.masterOnlyDelete !== true && capabilities.catalogDeleteRoles !== true)) {
           throw new Error("Katalog belum dikemas kini pada pelayan. Sila hubungi pentadbir.");
         }

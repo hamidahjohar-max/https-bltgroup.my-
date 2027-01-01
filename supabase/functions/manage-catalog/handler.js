@@ -163,9 +163,21 @@ export async function handleRequest(request, env, fetcher = fetch) {
       } catch (error) {
         console.error("manage-catalog super delete readiness failed:", error);
       }
+      let autoStatusReady = false;
+      try {
+        const response = await fetcher(`${url}/rest/v1/rpc/admin_catalog_auto_status_ready`, {
+          method: "POST",
+          headers: { ...apiHeaders, "Content-Type": "application/json" },
+          body: "{}",
+        });
+        autoStatusReady = response.ok && await responseJson(response) === true;
+      } catch (error) {
+        console.error("manage-catalog auto status readiness failed:", error);
+      }
       return reply(200, {
         catalog: true, tierTotals: true, masterOnlyDelete: !superDeleteReady,
         catalogDeleteRoles: superDeleteReady, catalogImports: importReady, rewardDelete: rewardDeleteReady,
+        autoStatus: autoStatusReady,
       });
     }
 
@@ -173,7 +185,7 @@ export async function handleRequest(request, env, fetcher = fetch) {
       const [payersResponse, plansResponse, rewardsResponse, linksResponse, planTiersResponse, rewardTiersResponse] = await Promise.all([
         fetcher(`${url}/rest/v1/catalog_payers?select=id,name&order=name.asc`, { headers: apiHeaders }),
         fetcher(`${url}/rest/v1/catalog_plans?select=id,payer_id,name,starts_on,ends_on,is_active&order=name.asc`, { headers: apiHeaders }),
-        fetcher(`${url}/rest/v1/reward_plans?select=id,payer_id,name,starts_on,ends_on&order=name.asc`, { headers: apiHeaders }),
+        fetcher(`${url}/rest/v1/reward_plans?select=id,payer_id,name,starts_on,ends_on,is_active&order=name.asc`, { headers: apiHeaders }),
         fetcher(`${url}/rest/v1/reward_plan_catalog_plans?select=reward_plan_id,catalog_plan_id`, { headers: apiHeaders }),
         fetcher(`${url}/rest/v1/catalog_tier_configs?select=record_id,tier_columns,tiers,modal_column_id&entity=eq.catalog_plan`, { headers: apiHeaders }),
         fetcher(`${url}/rest/v1/catalog_tier_configs?select=record_id,tier_columns,tiers,modal_column_id&entity=eq.reward_plan`, { headers: apiHeaders }),
@@ -208,7 +220,7 @@ export async function handleRequest(request, env, fetcher = fetch) {
         planIdsByReward.set(link.reward_plan_id, ids);
       }
       return reply(200, {
-        payers,
+        payers, serverTime: Date.now(),
         catalogPlans: plans.map((plan) => ({
           ...plan, tier_config: planTierMap.get(plan.id) || null,
         })),
@@ -221,11 +233,12 @@ export async function handleRequest(request, env, fetcher = fetch) {
 
     const lifecycleActions = [
       "set-catalog-plan-status", "set-catalog-plan-category", "delete-catalog-plan", "delete-payer",
-      "delete-reward-plan",
+      "delete-reward-plan", "set-reward-plan-status",
     ];
     if (lifecycleActions.includes(body.action)) {
       if (typeof body.id !== "string" || !uuid.test(body.id) ||
-          (body.action === "set-catalog-plan-status" && typeof body.isActive !== "boolean") ||
+          (["set-catalog-plan-status", "set-reward-plan-status"].includes(body.action) &&
+            typeof body.isActive !== "boolean") ||
           (body.action === "set-catalog-plan-category" &&
             (typeof body.categoryId !== "string" || !uuid.test(body.categoryId)))) {
         return reply(400, { error: "Rekod atau status plan tidak sah." });
@@ -274,6 +287,7 @@ export async function handleRequest(request, env, fetcher = fetch) {
       "save-catalog-plan": ["name", "payerId", "startsOn", "endsOn"],
       "import-catalog-plan": ["name", "payerId", "startsOn", "endsOn"],
       "save-reward-plan": ["name", "payerId", "startsOn", "endsOn", "catalogPlanIds"],
+      "import-reward-plan": ["name", "payerId", "startsOn", "endsOn", "catalogPlanIds"],
     };
     const acceptedFields = fields[body.action];
     if (!acceptedFields) return reply(400, { error: "Tindakan tidak dikenali." });
@@ -284,10 +298,10 @@ export async function handleRequest(request, env, fetcher = fetch) {
       if (!config) return reply(400, { error: "Jadual tier tidak sah. Semak lajur, modal dan semua amaun." });
       payload.tierConfig = config;
     }
-    if (["save-catalog-plan", "import-catalog-plan", "save-reward-plan"].includes(body.action) && !payload.tierConfig) {
+    if (["save-catalog-plan", "import-catalog-plan", "save-reward-plan", "import-reward-plan"].includes(body.action) && !payload.tierConfig) {
       return reply(400, { error: "Jadual tier wajib diisi sebelum plan disimpan." });
     }
-    if (body.action === "import-catalog-plan" &&
+    if (["import-catalog-plan", "import-reward-plan"].includes(body.action) &&
         (typeof body.isActive !== "boolean" || body.id !== undefined)) {
       return reply(400, { error: "Status atau ID import plan tidak sah." });
     }
@@ -309,7 +323,7 @@ export async function handleRequest(request, env, fetcher = fetch) {
             : "Kategori atau julat tarikh tidak sah.",
         });
       }
-      if (body.action === "save-reward-plan" &&
+      if (["save-reward-plan", "import-reward-plan"].includes(body.action) &&
           (!Array.isArray(payload.catalogPlanIds) || payload.catalogPlanIds.length < 1 ||
            payload.catalogPlanIds.length > 100 ||
            payload.catalogPlanIds.some((id) => typeof id !== "string" || !uuid.test(id)) ||
@@ -325,10 +339,11 @@ export async function handleRequest(request, env, fetcher = fetch) {
     const recordPayload = { ...payload };
     delete recordPayload.tierConfig;
     const importPlan = body.action === "import-catalog-plan";
-    const mutation = await fetcher(`${url}/rest/v1/rpc/${importPlan ? "import_catalog_plan" : hasTierConfig ? "manage_catalog_record_with_tiers" : "manage_catalog_record"}`, {
+    const importReward = body.action === "import-reward-plan";
+    const mutation = await fetcher(`${url}/rest/v1/rpc/${importPlan ? "import_catalog_plan" : importReward ? "import_reward_plan" : hasTierConfig ? "manage_catalog_record_with_tiers" : "manage_catalog_record"}`, {
       method: "POST",
       headers: { ...apiHeaders, "Content-Type": "application/json" },
-      body: JSON.stringify(importPlan
+      body: JSON.stringify(importPlan || importReward
         ? { p_payload: recordPayload, p_actor_id: user.id, p_tier_config: payload.tierConfig, p_is_active: body.isActive }
         : hasTierConfig
         ? { p_action: body.action, p_payload: recordPayload, p_actor_id: user.id, p_tier_config: payload.tierConfig }
@@ -336,7 +351,7 @@ export async function handleRequest(request, env, fetcher = fetch) {
     });
     if (!mutation.ok) {
       const detail = await responseJson(mutation);
-      if (importPlan && detail?.code === "PGRST202") {
+      if ((importPlan || importReward) && detail?.code === "PGRST202") {
         return reply(503, { error: "Import belum disediakan pada pangkalan data." });
       }
       if (detail?.code === "23505") return reply(409, { error: "Nama ini sudah digunakan." });

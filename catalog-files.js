@@ -4,6 +4,7 @@
   const headers = (kind) => [
     "pembayar", kind === "plan" ? "nama_plan" : "nama_reward", "tarikh_buka", "tarikh_tutup",
     kind === "plan" ? "status" : "plan_ditag",
+    ...(kind === "reward" ? ["status"] : []),
     "nama_modal", "modal", ...optionalColumns, "ganjaran_tambahan",
   ];
   function dateText(value) {
@@ -40,14 +41,16 @@
     const expected = headers(kind);
     const heading = rows[0].map((cell) => text(cell).replace(/^\uFEFF/, "").toLowerCase());
     if (new Set(heading).size !== heading.length ||
-        expected.some((column) => !heading.includes(column))) {
+        expected.some((column) => !heading.includes(column) && !(kind === "reward" && column === "status"))) {
       throw new Error("Lajur fail tidak sepadan dengan templat. Muat turun templat baharu.");
     }
     const indexes = Object.fromEntries(expected.map((column) => [column, heading.indexOf(column)]));
     const groups = new Map();
     rows.slice(1).forEach((row, index) => {
       if (!row.some((cell) => text(cell))) return;
-      const item = Object.fromEntries(expected.map((column) => [column, row[indexes[column]] ?? ""]));
+      const item = Object.fromEntries(expected.map((column) => [
+        column, indexes[column] < 0 && kind === "reward" && column === "status" ? "AKTIF" : row[indexes[column]] ?? "",
+      ]));
       const payer = text(item.pembayar);
       const name = text(item[kind === "plan" ? "nama_plan" : "nama_reward"]);
       const groupKey = `${key(payer)}\u0000${key(name)}`;
@@ -76,7 +79,7 @@
           throw new Error("Tarikh tidak sah; guna YYYY-MM-DD dan pastikan tarikh tutup tidak sebelum tarikh buka.");
         }
         const status = text(first.status).toUpperCase();
-        if (kind === "plan" && !["AKTIF", "TIDAK AKTIF"].includes(status)) {
+        if (!["AKTIF", "TIDAK AKTIF"].includes(status)) {
           throw new Error("Status mesti AKTIF atau TIDAK AKTIF.");
         }
         const planNames = kind === "reward" ? text(first.plan_ditag).split("|").map((name) => name.trim()).filter(Boolean) : [];
@@ -96,6 +99,7 @@
         const tiers = group.rows.map((row, index) => {
           if (dateText(row.tarikh_buka) !== startsOn || dateText(row.tarikh_tutup) !== endsOn ||
               text(row[kind === "plan" ? "status" : "plan_ditag"]) !== text(first[kind === "plan" ? "status" : "plan_ditag"]) ||
+              (kind === "reward" && text(row.status).toUpperCase() !== status) ||
               labels.some((label, i) => label !== text(i === 0 ? row.nama_modal : row[`lajur_${i}`]))) {
             throw new Error("Tarikh, status/pautan dan nama lajur mesti sama bagi semua tier rekod.");
           }
@@ -114,9 +118,10 @@
           return { id: `tier-${index + 1}`, amounts, additionalReward };
         });
         records.push({
-          action: kind === "plan" ? "import-catalog-plan" : "save-reward-plan",
+          action: kind === "plan" ? "import-catalog-plan" : "import-reward-plan",
           name: group.name, payerId: payer.id, startsOn, endsOn,
-          ...(kind === "plan" ? { isActive: status === "AKTIF" } : { catalogPlanIds: linked }),
+          isActive: status === "AKTIF",
+          ...(kind === "reward" ? { catalogPlanIds: linked } : {}),
           tierConfig: { columns, tiers, modalColumnId: "amount-1" }, line: group.line,
         });
       } catch (error) {
@@ -145,6 +150,7 @@
         rows.push([
           payerNames.get(record.payer_id) || "", record.name, record.starts_on || "", record.ends_on || "",
           kind === "plan" ? (record.is_active ? "AKTIF" : "TIDAK AKTIF") : links,
+          ...(kind === "reward" ? [record.is_active === false ? "TIDAK AKTIF" : "AKTIF"] : []),
           "", "", ...Array(14).fill(""), "",
         ]);
         continue;
@@ -156,6 +162,7 @@
         const values = [
           payerNames.get(record.payer_id) || "", record.name, record.starts_on || "", record.ends_on || "",
           kind === "plan" ? (record.is_active ? "AKTIF" : "TIDAK AKTIF") : links,
+          ...(kind === "reward" ? [record.is_active === false ? "TIDAK AKTIF" : "AKTIF"] : []),
           modal.label, tier.amounts[modal.id],
         ];
         for (let i = 0; i < 7; i++) {

@@ -47,11 +47,23 @@ for (const format of ["csv", "xlsx", "xls"]) {
       assert.equal(result.records[0].tierConfig.tiers.length, 2);
       assert.equal(result.records[0].tierConfig.tiers[0].amounts["amount-2"], "20.25");
       assert.equal(result.records[0].tierConfig.tiers[0].additionalReward, "Hadiah");
-      if (kind === "plan") assert.equal(result.records[0].isActive, false);
-      else assert.deepEqual(result.records[0].catalogPlanIds, ["plan-1"]);
+      assert.equal(result.records[0].isActive, false);
+      if (kind === "reward") assert.deepEqual(result.records[0].catalogPlanIds, ["plan-1"]);
     });
   }
 }
+
+test("older reward templates without a status column remain importable as automatic", () => {
+  const rows = files.recordsToRows("reward", [{
+    payer_id: "payer-1", name: "New", starts_on: "", ends_on: "", is_active: true,
+    tier_config: config, catalog_plan_ids: ["plan-1"],
+  }], payers, plans);
+  const column = rows[0].indexOf("status");
+  rows.forEach((row) => row.splice(column, 1));
+  const result = files.rowsToRecords("reward", rows, payers, plans, []);
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.records[0].isActive, true);
+});
 
 test("duplicate and invalid records are reported while valid records remain importable", () => {
   const rows = files.recordsToRows("plan", [
