@@ -11,6 +11,8 @@ test("all six admin views use the same compact page heading", async () => {
   assert.match(html, /data-view="admins"[\s\S]*?PENGURUSAN AKAUN ADMIN[\s\S]*?<h1 class="view-heading">Akaun Admin<\/h1>/);
   assert.match(css, /console-page-heading \.view-label[\s\S]*?font: 800 22px/);
   assert.match(css, /console-page-heading \.view-heading[\s\S]*?font: 700 28px/);
+  assert.match(css, /\[data-view="master-list"\] \.console-page-heading \.view-label[\s\S]*?font: 800 22px/);
+  assert.match(css, /\[data-view="master-list"\] \.console-page-heading \.view-heading[\s\S]*?font: 700 28px/);
 });
 
 test("a successful invitation clears the form and reports success", async () => {

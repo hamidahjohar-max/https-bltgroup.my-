@@ -1165,6 +1165,22 @@ body.is-authenticated [data-view="master-list"] .console-page-heading .view-labe
 body.is-authenticated [data-view="master-list"] .console-page-heading .view-heading {
   font-family: var(--sans);
 }
+body.is-authenticated [data-view="master-list"] .console-page-heading {
+  min-height: 0;
+  margin: 0 0 14px;
+  padding: 0 0 10px;
+}
+body.is-authenticated [data-view="master-list"] .console-page-heading .view-label {
+  padding-left: 12px;
+  border-left: 4px solid #ffce5c;
+  color: #ffce5c;
+  font: 800 22px/1.25 var(--sans);
+}
+body.is-authenticated [data-view="master-list"] .console-page-heading .view-heading {
+  margin: 5px 0 0;
+  color: #eef5ff;
+  font: 700 28px/1.2 var(--sans);
+}
 @media (max-width: 560px) {
   body.is-authenticated .console-page-heading {
     align-items: flex-start;
