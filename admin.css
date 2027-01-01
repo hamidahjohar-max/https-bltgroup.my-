@@ -134,7 +134,7 @@ body.is-authenticated #message:not(:empty) { position: fixed; right: 16px; botto
 .console-content { min-height: calc(100vh - 86px); padding: 34px clamp(14px, 2vw, 26px) 32px; }
 .prototype-banner { min-height: 48px; margin-bottom: 26px; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; border: 1px solid #c5d9ff; border-radius: 10px; color: #466183; background: #f4f8ff; }
 .prototype-banner strong { color: #145bea; font: 700 10px var(--mono); letter-spacing: 1.5px; }
-.view-heading { margin: 14px 0 24px; color: #10223f; font: 700 36px var(--heading); letter-spacing: -1px; }
+.view-heading { margin: 14px 0 24px; color: #10223f; font: 800 36px var(--heading); letter-spacing: 0; }
 .view-label { color: #1759e8; font: 700 11px var(--mono); letter-spacing: 4px; }
 .display-row { min-height: 46px; margin: 8px 0; display: flex; justify-content: flex-end; align-items: center; }
 .light-button, .outline-blue-button, .text-button, .purple-button, .blue-button, .green-button, .orange-button {
@@ -408,10 +408,10 @@ body.is-authenticated #account-section .profile-menu { width: 150px; }
   border-left: 5px solid #ffce5c;
   border-radius: 2px;
   color: #fff;
-  font: 700 clamp(24px, 2.5vw, 38px) var(--heading);
+  font: 800 36px var(--heading);
   letter-spacing: 0;
 }
-.view-heading { color: #eef5ff; }
+.view-heading { color: #eef5ff; font: 800 36px var(--heading); letter-spacing: 0; }
 .light-button, .text-button {
   border-color: #587a9b;
   color: #eef5ff;
@@ -649,13 +649,13 @@ body.is-authenticated [data-view="master-list"] .dashboard-heading .view-label {
   border-left: 5px solid #ffce5c;
   border-radius: 2px;
   color: #fff;
-  font: 800 11px var(--sans);
-  letter-spacing: 4px;
+  font: 800 36px var(--sans);
+  letter-spacing: 0;
 }
 body.is-authenticated [data-view="master-list"] .dashboard-heading .view-heading {
   margin: 10px 0 0;
   color: #fff;
-  font: 800 clamp(30px, 3vw, 36px) var(--sans);
+  font: 800 36px var(--sans);
   letter-spacing: 0;
 }
 body.is-authenticated [data-view="master-list"] #dashboard-breadcrumb { display: none; }
