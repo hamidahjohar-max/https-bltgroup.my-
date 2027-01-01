@@ -130,7 +130,21 @@ export async function handleRequest(request, env, fetcher = fetch) {
       return reply(503, { error: "Modul katalog belum disediakan pada pangkalan data." });
     }
     if (body.action === "capabilities") {
-      return reply(200, { catalog: true, tierTotals: true, masterOnlyDelete: true });
+      let importReady = false;
+      try {
+        const response = await fetcher(`${url}/rest/v1/rpc/admin_catalog_import_ready`, {
+          method: "POST",
+          headers: { ...apiHeaders, "Content-Type": "application/json" },
+          body: "{}",
+        });
+        importReady = response.ok && await responseJson(response) === true;
+      } catch (error) {
+        console.error("manage-catalog import readiness failed:", error);
+      }
+      return reply(200, {
+        catalog: true, tierTotals: true, masterOnlyDelete: true,
+        catalogImports: importReady,
+      });
     }
 
     if (body.action === "list") {
@@ -235,6 +249,7 @@ export async function handleRequest(request, env, fetcher = fetch) {
     const fields = {
       "save-payer": ["name"],
       "save-catalog-plan": ["name", "payerId", "startsOn", "endsOn"],
+      "import-catalog-plan": ["name", "payerId", "startsOn", "endsOn"],
       "save-reward-plan": ["name", "payerId", "startsOn", "endsOn", "catalogPlanIds"],
     };
     const acceptedFields = fields[body.action];
@@ -246,8 +261,12 @@ export async function handleRequest(request, env, fetcher = fetch) {
       if (!config) return reply(400, { error: "Jadual tier tidak sah. Semak lajur, modal dan semua amaun." });
       payload.tierConfig = config;
     }
-    if (["save-catalog-plan", "save-reward-plan"].includes(body.action) && !payload.tierConfig) {
+    if (["save-catalog-plan", "import-catalog-plan", "save-reward-plan"].includes(body.action) && !payload.tierConfig) {
       return reply(400, { error: "Jadual tier wajib diisi sebelum plan disimpan." });
+    }
+    if (body.action === "import-catalog-plan" &&
+        (typeof body.isActive !== "boolean" || body.id !== undefined)) {
+      return reply(400, { error: "Status atau ID import plan tidak sah." });
     }
     if (body.id !== undefined) payload.id = body.id;
     if (typeof payload.name !== "string" || !payload.name.trim() ||
@@ -259,10 +278,10 @@ export async function handleRequest(request, env, fetcher = fetch) {
     if (body.action !== "save-payer") {
       if (typeof payload.payerId !== "string" || !uuid.test(payload.payerId) ||
           !validDate(payload.startsOn) || !validDate(payload.endsOn) ||
-          (body.action === "save-catalog-plan" && !payload.startsOn) ||
+          (["save-catalog-plan", "import-catalog-plan"].includes(body.action) && !payload.startsOn) ||
           (payload.startsOn && payload.endsOn && payload.endsOn < payload.startsOn)) {
         return reply(400, {
-          error: body.action === "save-catalog-plan" && !payload.startsOn
+          error: ["save-catalog-plan", "import-catalog-plan"].includes(body.action) && !payload.startsOn
             ? "Tarikh buka plan wajib diisi."
             : "Kategori atau julat tarikh tidak sah.",
         });
@@ -282,15 +301,21 @@ export async function handleRequest(request, env, fetcher = fetch) {
     const hasTierConfig = payload.tierConfig !== undefined;
     const recordPayload = { ...payload };
     delete recordPayload.tierConfig;
-    const mutation = await fetcher(`${url}/rest/v1/rpc/${hasTierConfig ? "manage_catalog_record_with_tiers" : "manage_catalog_record"}`, {
+    const importPlan = body.action === "import-catalog-plan";
+    const mutation = await fetcher(`${url}/rest/v1/rpc/${importPlan ? "import_catalog_plan" : hasTierConfig ? "manage_catalog_record_with_tiers" : "manage_catalog_record"}`, {
       method: "POST",
       headers: { ...apiHeaders, "Content-Type": "application/json" },
-      body: JSON.stringify(hasTierConfig
+      body: JSON.stringify(importPlan
+        ? { p_payload: recordPayload, p_actor_id: user.id, p_tier_config: payload.tierConfig, p_is_active: body.isActive }
+        : hasTierConfig
         ? { p_action: body.action, p_payload: recordPayload, p_actor_id: user.id, p_tier_config: payload.tierConfig }
         : { p_action: body.action, p_payload: recordPayload, p_actor_id: user.id }),
     });
     if (!mutation.ok) {
       const detail = await responseJson(mutation);
+      if (importPlan && detail?.code === "PGRST202") {
+        return reply(503, { error: "Import belum disediakan pada pangkalan data." });
+      }
       if (detail?.code === "23505") return reply(409, { error: "Nama ini sudah digunakan." });
       if (detail?.code === "23503") return reply(400, { error: "Semak pembayar dan Katalog Plan yang dipilih." });
       if (detail?.code === "P0002") return reply(404, { error: "Rekod tidak ditemui." });

@@ -8,10 +8,12 @@
     <meta http-equiv="Expires" content="0" />
     <title>Admin — Billion Tribe</title>
     <link rel="icon" href="billion-journey-logo.jpeg" type="image/jpeg" />
-    <link rel="stylesheet" href="admin.css?v=admin-plan-reward-20270101" />
+    <link rel="stylesheet" href="admin.css?v=admin-import-20270101" />
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
     <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
-    <script defer src="admin.js?v=admin-pembayar-20270101"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@e965/xlsx@0.20.3/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
+    <script defer src="catalog-files.js?v=20270101"></script>
+    <script defer src="admin.js?v=admin-import-20270101"></script>
   </head>
   <body>
     <header class="admin-header">
@@ -179,10 +181,15 @@
             </div>
             <div id="catalog-panel" data-catalog-panel="catalog">
             <div class="catalog-file-actions" aria-label="Fail Katalog Plan">
-              <button class="light-button" type="button" disabled title="Import belum tersedia">Import Excel/CSV</button>
-              <button id="catalog-export" class="light-button" type="button">Eksport CSV</button>
-              <button id="catalog-template" class="light-button" type="button">Templat CSV</button>
+              <button id="catalog-import" class="light-button" type="button" disabled>Import Excel/CSV</button>
+              <input id="catalog-import-file" type="file" accept=".xlsx,.xls,.csv" hidden />
+              <label for="catalog-format">Format fail</label>
+              <select id="catalog-format"><option value="xlsx">Excel (.xlsx)</option><option value="xls">Excel (.xls)</option><option value="csv">CSV</option></select>
+              <button id="catalog-export" class="light-button" type="button">Eksport</button>
+              <button id="catalog-template" class="light-button" type="button">Templat</button>
             </div>
+            <p class="catalog-notice">Muat turun templat baharu. Setiap baris ialah satu tier; ulang nama dan butiran plan untuk tier tambahan. Rekod sedia ada tidak diubah.</p>
+            <pre id="catalog-import-result" class="catalog-import-result" role="status" hidden></pre>
             <section class="catalog-panel" aria-labelledby="add-plan-title" data-catalog-management>
               <h2 id="add-plan-title">TAMBAH PLAN</h2>
               <p>Tambah lajur amaun dan baris tier. Jumlah PO dikira automatik dengan menjumlahkan semua lajur selain MODAL.</p>
@@ -286,10 +293,15 @@
             </div>
             <div id="campaign-panel" data-catalog-panel="campaign">
               <div class="catalog-file-actions" aria-label="Fail Reward">
-                <button class="light-button" type="button" disabled title="Import belum tersedia">Import Excel/CSV</button>
-                <button id="campaign-export" class="light-button" type="button">Eksport CSV</button>
-                <button id="campaign-template" class="light-button" type="button">Templat CSV</button>
+                <button id="campaign-import" class="light-button" type="button" disabled>Import Excel/CSV</button>
+                <input id="campaign-import-file" type="file" accept=".xlsx,.xls,.csv" hidden />
+                <label for="campaign-format">Format fail</label>
+                <select id="campaign-format"><option value="xlsx">Excel (.xlsx)</option><option value="xls">Excel (.xls)</option><option value="csv">CSV</option></select>
+                <button id="campaign-export" class="light-button" type="button">Eksport</button>
+                <button id="campaign-template" class="light-button" type="button">Templat</button>
               </div>
+              <p class="catalog-notice">Setiap baris ialah satu tier. Isi nama Plan yang ditag dalam lajur plan_ditag; pisahkan beberapa nama dengan |.</p>
+              <pre id="campaign-import-result" class="catalog-import-result" role="status" hidden></pre>
               <section class="catalog-panel" aria-labelledby="add-reward-title" data-catalog-management>
                 <h2 id="add-reward-title">TAMBAH REWARD</h2>
                   <p>Setiap Reward wajib dikaitkan dengan sekurang-kurangnya satu Katalog Plan daripada pembayar yang sama. Untuk memilih beberapa plan, tahan Ctrl (atau Command pada Mac) semasa memilih.</p>

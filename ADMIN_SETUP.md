@@ -39,7 +39,9 @@ Halaman admin boleh dibuka di `/admin.html`.
 7. Jalankan `supabase/migrations/20261230231000_catalog_master_delete.sql` untuk
    menghadkan pemadaman plan dan pembayar kepada master admin. Migrasi ini mesti
    dijalankan selepas migrasi katalog dalam langkah 6.
-8. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
+8. Jalankan `supabase/migrations/20270101090000_catalog_import.sql` selepas
+   migrasi di atas untuk membolehkan import Plan.
+9. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
    `manage-admins`, dan deploy `manage-catalog`. Pastikan function boleh membaca
    nilai persekitaran Supabase yang sedia ada. Hanya selepas itu terbitkan
    perubahan frontend. Jika frontend diterbitkan dahulu, pengurusan katalog
@@ -63,7 +65,8 @@ super admin dan admin khas boleh menukar pembayar dan status aktif plan secara m
 master admin boleh memadam plan yang tidak dipautkan kepada Reward atau pembayar
 yang tidak digunakan oleh plan atau Reward. Tarikh buka wajib diisi untuk Katalog
 Plan; tarikh tutup pilihan.
-Eksport dan templat CSV tersedia, tetapi import belum tersedia.
+Import, eksport dan templat tersedia dalam CSV, Excel `.xlsx` dan `.xls` selepas
+migrasi dan function terkini diterbitkan.
 Kiraan rekod ahli belum dipaparkan kerana modul ahli belum disambungkan. Hanya
 master admin, super admin dan admin khas boleh mengurus katalog melalui Edge
 Function; finance controller boleh melihat senarai tetapi
@@ -76,7 +79,31 @@ dipilih. Jumlah PO dikira dengan menjumlahkan semua lajur berangka selain modal.
 Katalog Plan dan Katalog Reward menunjukkan jadual tier dan ganjaran tambahan
 sedia ada; Katalog Reward turut memaparkan plan yang ditag. Ganjaran
 tambahan masih tidak boleh diedit dalam borang. Paparan ini hanya untuk admin,
-bukan portal ahli. Fungsi import dan laporan ahli belum dibina.
+bukan portal ahli. Laporan ahli belum dibina.
+
+### Import dan eksport katalog
+
+1. Pilih format dan muat turun templat Plan atau Reward. Import menerima CSV,
+   `.xlsx` dan `.xls` tanpa mengira format yang dipilih untuk eksport.
+2. Satu baris mewakili satu tier; ulang nama pembayar dan rekod, tarikh,
+   status atau plan ditag, dan nama lajur yang sama untuk setiap tier rekod.
+   Gunakan tarikh `YYYY-MM-DD` atau `DD/MM/YYYY`; tarikh buka Plan wajib diisi.
+   Status Plan ialah `AKTIF` atau `TIDAK AKTIF`. Isi nama modal dan amaun modal
+   positif, serta nama dan amaun bagi lajur tambahan yang digunakan.
+3. Bagi Reward, isi `plan_ditag` dengan nama Plan sedia ada untuk pembayar yang
+   sama; pisahkan nama dengan `|`. Nama Plan yang mengandungi `|` tidak boleh
+   dieksport sebagai pautan Reward. Fail hanya boleh mengandungi satu helaian,
+   maksimum 5 MB dan 5,000 baris data; formula tidak dibenarkan.
+4. Pilih **Import Excel/CSV** dan semak pengesahan. Rekod sah disimpan satu
+   demi satu; rekod gagal disenaraikan. Rekod yang sudah wujud dengan pembayar
+   dan nama yang sama tidak diubah. Reward hanya boleh ditag kepada Plan yang
+   sudah wujud, jadi import Plan dahulu.
+
+Eksport Plan mengikut penapis pembayar dan carian yang dipilih. Rekod tanpa
+jadual tier tetap dieksport tetapi tier perlu diisi sebelum import. CSV yang
+dijana menambah apostrof pada permulaan nilai yang menyerupai formula; import
+CSV membuang satu apostrof sedemikian, termasuk pada fail daripada sumber lain.
+Fail Excel mengekalkan nilai teks tersebut tanpa perubahan.
 
 Jadual ahli, pembelian, kempen, penyata bank dan penguatkuasaan akses pada data
 tersebut belum dibina. Jangan masukkan data ahli sebenar sehingga RLS, kebenaran

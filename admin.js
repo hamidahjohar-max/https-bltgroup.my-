@@ -356,6 +356,7 @@ if (!window.supabase) {
   const catalogRoles = ["master_admin", "super_admin", "campaign_admin"];
   let catalogBound = false;
   let catalogLoader = null;
+  let catalogImportReady = false;
   async function manageCatalog(body) {
     const { data, error } = await client.functions.invoke("manage-catalog", { body });
     if (error) {
@@ -837,68 +838,120 @@ if (!window.supabase) {
       $("catalog-status").textContent = successText;
       return true;
     }
-    function downloadCsv(filename, headers, rows) {
-      const cell = (value) => {
-        const raw = String(value ?? "");
-        const safe = /^[\u0000-\u0020]*[=+\-@]/.test(raw) ? `'${raw}` : raw;
-        return `"${safe.replaceAll('"', '""')}"`;
-      };
-      const csv = `\uFEFF${[headers, ...rows].map((row) => row.map(cell).join(",")).join("\r\n")}`;
-      const url = window.URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    function downloadSpreadsheet(filename, format, rows) {
+      if (!window.XLSX || !window.catalogFiles) throw new Error("Pustaka fail tidak dapat dimuatkan. Muat semula halaman.");
+      const safeRows = format === "csv"
+        ? rows.map((row) => row.map(window.catalogFiles.escapeCsvCell)) : rows;
+      const sheet = window.XLSX.utils.aoa_to_sheet(safeRows);
+      const book = window.XLSX.utils.book_new();
+      window.XLSX.utils.book_append_sheet(book, sheet, "Data");
+      const content = format === "csv"
+        ? `\uFEFF${window.XLSX.utils.sheet_to_csv(sheet)}`
+        : window.XLSX.write(book, { type: "array", bookType: format === "xls" ? "biff8" : "xlsx" });
+      const mime = format === "csv" ? "text/csv;charset=utf-8" :
+        format === "xls" ? "application/vnd.ms-excel" :
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+      const url = window.URL.createObjectURL(new Blob([content], { type: mime }));
       const link = document.createElement("a");
       link.href = url;
-      link.download = filename;
+      link.download = `${filename}.${format}`;
       link.click();
       window.setTimeout(() => window.URL.revokeObjectURL(url), 0);
     }
     const fileDate = () => new Date().toISOString().slice(0, 10);
-    $("catalog-export").addEventListener("click", () => {
-      const filterPayer = $("catalog-payer").value;
-      const search = $("catalog-search").value.trim().toLocaleLowerCase();
-      const visiblePlans = plans.filter((plan) =>
-        (!filterPayer || plan.payer_id === filterPayer) &&
-        (!search || plan.name.toLocaleLowerCase().includes(search)));
-      const payerNames = new Map(payers.map((payer) => [payer.id, payer.name]));
-      const planCampaigns = new Map(plans.map((plan) => [plan.id, rewards
-        .filter((campaign) => campaign.catalog_plan_ids.includes(plan.id))
-        .map((campaign) => campaign.name).join(" | ")]));
-      downloadCsv(`katalog-plan-${fileDate()}.csv`, [
-        "nama_kategori", "nama_plan", "tarikh_buka", "tarikh_tamat",
-        "status_aktif", "reward", "jadual_tier_json",
-      ], visiblePlans.map((plan) => [
-        payerNames.get(plan.payer_id), plan.name, plan.starts_on, plan.ends_on,
-        plan.is_active ? "AKTIF" : "TIDAK AKTIF", planCampaigns.get(plan.id),
-        JSON.stringify(plan.tier_config || {}),
-      ]));
-      $("catalog-status").textContent = "Eksport Katalog Plan CSV telah dimuat turun.";
-    });
-    $("catalog-template").addEventListener("click", () => {
-      downloadCsv("templat-katalog-plan.csv", [
-        "nama_kategori", "nama_plan", "tarikh_buka", "tarikh_tamat",
-        "status_aktif", "jadual_tier_json",
-      ], []);
-      $("catalog-status").textContent = "Templat Katalog Plan CSV telah dimuat turun.";
-    });
-    $("campaign-export").addEventListener("click", () => {
-      const payerNames = new Map(payers.map((payer) => [payer.id, payer.name]));
-      const planNames = new Map(plans.map((plan) => [plan.id, plan.name]));
-      downloadCsv(`reward-plan-${fileDate()}.csv`, [
-        "nama_reward", "nama_kategori", "tarikh_buka", "tarikh_tamat",
-        "katalog_plan", "jadual_tier_json",
-      ], rewards.map((campaign) => [
-        campaign.name, payerNames.get(campaign.payer_id), campaign.starts_on, campaign.ends_on,
-        campaign.catalog_plan_ids.map((id) => planNames.get(id)).filter(Boolean).join(" | "),
-        JSON.stringify(campaign.tier_config || {}),
-      ]));
-      $("catalog-status").textContent = "Eksport Reward CSV telah dimuat turun.";
-    });
-    $("campaign-template").addEventListener("click", () => {
-      downloadCsv("templat-reward-plan.csv", [
-        "nama_reward", "nama_kategori", "tarikh_buka", "tarikh_tamat",
-        "katalog_plan", "jadual_tier_json",
-      ], []);
-      $("catalog-status").textContent = "Templat Reward CSV telah dimuat turun.";
-    });
+    function exportFile(kind, template) {
+      try {
+        if (!window.XLSX || !window.catalogFiles) throw new Error("Pustaka fail tidak dapat dimuatkan. Muat semula halaman.");
+        const format = $(`${kind === "plan" ? "catalog" : "campaign"}-format`).value;
+        const filterPayer = $("catalog-payer").value;
+        const search = $("catalog-search").value.trim().toLocaleLowerCase();
+        const visiblePlans = plans.filter((plan) =>
+          (!filterPayer || plan.payer_id === filterPayer) &&
+          (!search || plan.name.toLocaleLowerCase().includes(search)));
+        const records = template ? [] : kind === "plan" ? visiblePlans : rewards;
+        const rows = window.catalogFiles.recordsToRows(kind, records, payers, plans);
+        const filename = `${template ? "templat" : "eksport"}-${kind === "plan" ? "plan" : "reward"}-${fileDate()}`;
+        downloadSpreadsheet(filename, format, rows);
+        const missing = records.filter((record) => !record.tier_config).length;
+        $("catalog-status").textContent = `${template ? "Templat" : "Eksport"} ${kind === "plan" ? "Plan" : "Reward"} telah dimuat turun.` +
+          (missing ? ` ${missing} rekod belum mempunyai tier; isi tier sebelum diimport.` : "");
+      } catch (error) {
+        $("catalog-status").textContent = error.message;
+      }
+    }
+    async function importFile(kind, file) {
+      const prefix = kind === "plan" ? "catalog" : "campaign";
+      const result = $(`${prefix}-import-result`);
+      const button = $(`${prefix}-import`);
+      result.hidden = false;
+      result.textContent = "Membaca fail...";
+      button.disabled = true;
+      try {
+        if (!catalogImportReady || !catalogRoles.includes(currentRole)) throw new Error("Anda tidak mempunyai akses import.");
+        if (!window.XLSX || !window.catalogFiles) throw new Error("Pustaka fail tidak dapat dimuatkan. Muat semula halaman.");
+        if (!file || file.size > 5 * 1024 * 1024) throw new Error("Saiz fail maksimum ialah 5 MB.");
+        const extension = file.name.split(".").pop().toLowerCase();
+        if (!["csv", "xlsx", "xls"].includes(extension)) throw new Error("Pilih fail CSV, XLSX atau XLS.");
+        const data = await file.arrayBuffer();
+        const book = window.XLSX.read(data, {
+          type: "array", cellDates: true, cellFormula: true, raw: extension === "csv",
+        });
+        if (book.SheetNames.length !== 1) throw new Error("Fail mesti mempunyai satu helaian sahaja.");
+        const sheet = book.Sheets[book.SheetNames[0]];
+        if (!sheet || !sheet["!ref"]) throw new Error("Fail tidak mengandungi data.");
+        const range = window.XLSX.utils.decode_range(sheet["!ref"]);
+        if (range.e.r >= 5001 || range.e.c >= 100) throw new Error("Fail melebihi had 5,000 baris atau 100 lajur.");
+        if (Object.entries(sheet).some(([address, cell]) => !address.startsWith("!") && cell.f)) {
+          throw new Error("Formula tidak dibenarkan. Salin dan tampal sebagai nilai dahulu.");
+        }
+        let rows = window.XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: "", blankrows: true });
+        if (extension === "csv") rows = rows.map((row) => row.map(window.catalogFiles.unescapeCsvCell));
+        await loadCatalog();
+        const parsed = window.catalogFiles.rowsToRecords(kind, rows, payers, plans, rewards);
+        const report = [...parsed.errors];
+        if (!parsed.records.length) {
+          result.textContent = `Tiada rekod untuk diimport.\n${report.join("\n")}`;
+          return;
+        }
+        if (!window.confirm(`${parsed.records.length} rekod sah, ${report.length} rekod gagal. Teruskan import rekod yang sah?`)) {
+          result.textContent = `Import dibatalkan.\n${report.join("\n")}`;
+          return;
+        }
+        let count = 0;
+        for (const record of parsed.records) {
+          const { line, ...payload } = record;
+          try {
+            await manageCatalog(payload);
+            count++;
+          } catch (error) {
+            report.push(`Baris ${line} (${record.name}): ${error.message}`);
+          }
+          result.textContent = `Sedang mengimport ${count}/${parsed.records.length} rekod...`;
+        }
+        try {
+          await loadCatalog();
+        } catch {
+          report.push("Senarai tidak dapat dimuat semula. Muat semula halaman untuk menyemak rekod.");
+        }
+        result.textContent = `${count} rekod berjaya diimport; ${report.length} masalah.\n${report.join("\n")}`;
+      } catch (error) {
+        result.textContent = `Import gagal: ${error.message}`;
+      } finally {
+        button.disabled = !catalogImportReady || !catalogRoles.includes(currentRole);
+        $(`${prefix}-import-file`).value = "";
+      }
+    }
+    $("catalog-export").addEventListener("click", () => exportFile("plan", false));
+    $("catalog-template").addEventListener("click", () => exportFile("plan", true));
+    $("campaign-export").addEventListener("click", () => exportFile("reward", false));
+    $("campaign-template").addEventListener("click", () => exportFile("reward", true));
+    for (const [prefix, kind] of [["catalog", "plan"], ["campaign", "reward"]]) {
+      $(`${prefix}-import`).addEventListener("click", () => $(`${prefix}-import-file`).click());
+      $(`${prefix}-import-file`).addEventListener("change", (event) => {
+        const file = event.currentTarget.files[0];
+        if (file) void importFile(kind, file);
+      });
+    }
     async function saveRecord(button, payload, kind, successText) {
       if (payload.tierConfig) {
         const config = payload.tierConfig;
@@ -1092,6 +1145,9 @@ if (!window.supabase) {
 
   async function refresh() {
     const currentRefresh = ++refreshNumber;
+    catalogImportReady = false;
+    $("catalog-import").disabled = true;
+    $("campaign-import").disabled = true;
     const { data, error } = await client.auth.getSession();
     if (currentRefresh !== refreshNumber) return;
     if (error) { message("Sesi tidak dapat dibaca. Sila muat semula."); return; }
@@ -1156,11 +1212,16 @@ if (!window.supabase) {
             capabilities.masterOnlyDelete !== true) {
           throw new Error("Katalog belum dikemas kini pada pelayan. Sila hubungi pentadbir.");
         }
+        catalogImportReady = capabilities.catalogImports === true;
         if (loadCatalog) await loadCatalog();
         if (currentRefresh !== refreshNumber) return;
         $("catalog-content").hidden = false;
+        $("catalog-import").disabled = !catalogImportReady || !canManageCatalog;
+        $("campaign-import").disabled = !catalogImportReady || !canManageCatalog;
         $("catalog-status").textContent = canManageCatalog
-          ? "Pembayar, plan, reward dan jadual tier boleh diurus. Eksport serta templat CSV tersedia; import belum tersedia."
+          ? catalogImportReady
+            ? "Import, eksport dan templat menyokong Excel dan CSV."
+            : "Import belum diaktifkan pada pelayan. Eksport dan templat tersedia."
           : "Anda boleh melihat senarai plan sahaja.";
       } catch (catalogError) {
         if (currentRefresh !== refreshNumber) return;

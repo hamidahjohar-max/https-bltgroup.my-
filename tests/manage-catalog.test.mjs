@@ -34,6 +34,8 @@ function mockApi(role = "campaign_admin") {
     if (url.endsWith("/auth/v1/user")) return json({ id });
     if (url.includes("select=role")) return json([{ role }]);
     if (url.includes("/rpc/admin_catalog_ready")) return json(true);
+    if (url.includes("/rpc/admin_catalog_import_ready")) return json(true);
+    if (url.includes("/rpc/import_catalog_plan")) return json({ id });
     if (url.includes("/rpc/manage_catalog_record")) return json({ id });
     if (url.includes("/rpc/manage_catalog_record_with_tiers")) return json({ id });
     if (url.includes("/rpc/manage_catalog_lifecycle")) return json({ id });
@@ -60,7 +62,7 @@ test("finance can list catalog plans but cannot change them", async () => {
   const api = mockApi("finance_controller");
   assert.equal((await handleRequest(request({ action: "list" }), env, api.fetcher)).status, 200);
   for (const action of [
-    "save-payer", "save-catalog-plan", "save-reward-plan",
+    "save-payer", "save-catalog-plan", "save-reward-plan", "import-catalog-plan",
     "set-catalog-plan-status", "set-catalog-plan-category", "delete-catalog-plan", "delete-payer",
   ]) {
     const response = await handleRequest(request({
@@ -94,7 +96,33 @@ test("master, super and campaign admins can edit catalog plans", async () => {
 test("catalog reports computed tier-total support", async () => {
   const api = mockApi();
   const response = await handleRequest(request({ action: "capabilities" }), env, api.fetcher);
-  assert.deepEqual(await response.json(), { catalog: true, tierTotals: true, masterOnlyDelete: true });
+  assert.deepEqual(await response.json(), {
+    catalog: true, tierTotals: true, masterOnlyDelete: true, catalogImports: true,
+  });
+});
+
+test("import capability remains disabled when its migration is missing", async () => {
+  const api = mockApi();
+  const response = await handleRequest(request({ action: "capabilities" }), env, (url, options) =>
+    url.includes("/rpc/admin_catalog_import_ready") ? json({}, 404) : api.fetcher(url, options));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).catalogImports, false);
+});
+
+test("plan import creates a new record with its status atomically", async () => {
+  for (const role of ["master_admin", "super_admin", "campaign_admin"]) {
+    const api = mockApi(role);
+    const body = { action: "import-catalog-plan", name: "Plan", payerId: id,
+      startsOn: "2026-01-01", endsOn: "", isActive: false, tierConfig };
+    const response = await handleRequest(request(body), env, api.fetcher);
+    assert.equal(response.status, 200);
+    const call = api.calls.find((item) => item.url.endsWith("/rpc/import_catalog_plan"));
+    const payload = JSON.parse(call.options.body);
+    assert.equal(payload.p_is_active, false);
+    assert.equal(payload.p_payload.id, undefined);
+    assert.equal(payload.p_tier_config.tiers.length, 1);
+    assert.equal((await handleRequest(request({ ...body, id }), env, api.fetcher)).status, 400);
+  }
 });
 
 test("catalog payout total is calculated from all non-modal columns", async () => {

@@ -201,10 +201,11 @@ test("plan and reward forms identify payers as Pembayar", async () => {
 });
 
 test("catalog remains hidden until the server confirms master-only deletion", async () => {
-    for (const [capabilities, visible] of [
-      [{ catalog: true }, false],
-      [{ catalog: true, tierTotals: true }, false],
-      [{ catalog: true, tierTotals: true, masterOnlyDelete: true }, true],
+    for (const [capabilities, visible, importEnabled] of [
+      [{ catalog: true }, false, false],
+      [{ catalog: true, tierTotals: true }, false, false],
+      [{ catalog: true, tierTotals: true, masterOnlyDelete: true }, true, false],
+      [{ catalog: true, tierTotals: true, masterOnlyDelete: true, catalogImports: true }, true, true],
     ]) {
       const elements = new Map();
       const element = (id) => {
@@ -246,5 +247,7 @@ test("catalog remains hidden until the server confirms master-only deletion", as
       });
       await new Promise((resolve) => setImmediate(resolve));
       assert.equal(element("catalog-content").hidden, !visible);
+      assert.equal(element("catalog-import").disabled, !importEnabled);
+      assert.equal(element("campaign-import").disabled, !importEnabled);
     }
   });
