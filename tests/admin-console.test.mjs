@@ -62,26 +62,40 @@ test("a successful invitation clears the form and reports success", async () => 
   assert.equal(element("invite-form").resetCalled, true);
   assert.match(element("message").textContent, /Jemputan dihantar/);
 });
-test("catalog tabs switch between plan, campaign and settings panels", async () => {
-  function tab(name) {
+test("catalog navigation switches between plan and reward groups and their subpanels", async () => {
+  function tab(name, group) {
     return {
-      dataset: { catalogTab: name },
+      dataset: { catalogTab: name, tabGroup: group },
       classList: { toggle(_name, active) { this.active = active; } },
       setAttribute(_name, value) { this.pressed = value; },
       addEventListener(_type, handler) { this.click = handler; }
     };
   }
-  const tabs = [tab("catalog"), tab("campaign"), tab("settings")];
+  const tabs = [tab("catalog", "plan"), tab("preview", "plan"), tab("settings", "plan"),
+    tab("campaign", "reward"), tab("reward-preview", "reward")];
+  const groups = ["plan", "reward"].map((name) => ({
+    dataset: { catalogGroup: name },
+    classList: { toggle(_name, active) { this.active = active; } },
+    setAttribute(_name, value) { this.pressed = value; },
+    addEventListener(_type, handler) { this.click = handler; },
+  }));
+  const groupPanels = ["plan", "reward"].map((name) => ({
+    dataset: { catalogGroupPanel: name }, hidden: name !== "plan",
+  }));
   const panels = [
     { dataset: { catalogPanel: "catalog" }, hidden: false },
-    { dataset: { catalogPanel: "campaign" }, hidden: true },
+    { dataset: { catalogPanel: "preview" }, hidden: true },
     { dataset: { catalogPanel: "settings" }, hidden: true },
+    { dataset: { catalogPanel: "campaign" }, hidden: true },
+    { dataset: { catalogPanel: "reward-preview" }, hidden: true },
   ];
   const document = {
     body: { classList: { toggle() {} } },
     getElementById: () => ({ addEventListener() {}, textContent: "" }),
     querySelectorAll: (selector) => selector === "[data-catalog-tab]" ? tabs :
-      selector === "[data-catalog-panel]" ? panels : []
+      selector === "[data-catalog-panel]" ? panels :
+      selector === "[data-catalog-group]" ? groups :
+      selector === "[data-catalog-group-panel]" ? groupPanels : []
   };
   runInNewContext(await readFile(new URL("../admin.js", import.meta.url), "utf8"), {
     document, window: {}
@@ -94,6 +108,17 @@ test("catalog tabs switch between plan, campaign and settings panels", async () 
   assert.equal(tabs[0].pressed, "false");
   assert.equal(tabs[1].pressed, "true");
 
+  groups[1].click();
+  assert.equal(groupPanels[0].hidden, true);
+  assert.equal(groupPanels[1].hidden, false);
+  assert.equal(groups[1].pressed, "true");
+  assert.equal(panels[3].hidden, false);
+  tabs[4].click();
+  assert.equal(panels[3].hidden, true);
+  assert.equal(panels[4].hidden, false);
+  groups[0].click();
+  assert.equal(groupPanels[0].hidden, false);
+  assert.equal(panels[0].hidden, false);
   tabs[2].click();
   assert.equal(panels[0].hidden, true);
   assert.equal(panels[1].hidden, true);
@@ -152,6 +177,17 @@ test("catalog preview renders saved tiers and only shows delete for master", asy
   assert.match(element("catalog-preview-detail").textContent, /Padam Plan/);
   context.renderCatalogPreview({ ...options, plans: [] });
   assert.match(element("catalog-preview-detail").textContent, /Tiada plan/);
+  const reward = { ...plan, id: "r1", name: "Reward A", catalog_plan_ids: ["p1"] };
+  context.renderCatalogPreview({
+    ...options, kind: "reward", plans: [reward], linkedPlans: [plan], canDelete: false,
+  });
+  assert.match(element("reward-preview-detail").textContent, /Reward A/);
+  assert.match(element("reward-preview-detail").textContent, /Plan ditag: RBO SI/);
+  assert.match(element("reward-preview-detail").textContent, /8,300,000/);
+  assert.match(element("reward-preview-detail").textContent, /Edit Reward/);
+  assert.doesNotMatch(element("reward-preview-detail").textContent, /TIDAK AKTIF|Salin Plan/);
+  context.renderCatalogPreview({ ...options, kind: "reward", plans: [] });
+  assert.match(element("reward-preview-detail").textContent, /Tiada Reward/);
 });
 
 test("catalog remains hidden until the server confirms master-only deletion", async () => {

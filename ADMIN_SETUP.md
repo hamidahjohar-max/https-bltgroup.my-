@@ -57,12 +57,12 @@ Had peranan dikuatkuasakan dalam database: satu `master_admin`, empat
 admin lain melalui function; akaun master tidak boleh diubah atau dibuang di situ.
 Role `admin` ialah peranan lama, bukan pelantikan automatik kepada peranan baharu.
 
-**Skop semasa:** pengurusan akaun admin serta Katalog Plan, kempen plan dan
+**Skop semasa:** pengurusan akaun admin serta Katalog Plan, Reward dan
 kategori tersedia. Kategori menggunakan rekod pembayar sedia ada dan dikekalkan tanpa
 mengubah data katalog terdahulu. Master admin, super admin dan admin khas boleh
 menukar kategori dan status aktif plan secara manual serta menyalin plan. Hanya
-master admin boleh memadam plan yang tidak dipautkan kepada kempen atau kategori
-yang tidak digunakan oleh plan atau kempen. Tarikh buka wajib diisi untuk Katalog
+master admin boleh memadam plan yang tidak dipautkan kepada Reward atau kategori
+yang tidak digunakan oleh plan atau Reward. Tarikh buka wajib diisi untuk Katalog
 Plan; tarikh tutup pilihan.
 Eksport dan templat CSV tersedia, tetapi import belum tersedia.
 Kiraan rekod ahli belum dipaparkan kerana modul ahli belum disambungkan. Hanya
@@ -70,11 +70,12 @@ master admin, super admin dan admin khas boleh mengurus katalog melalui Edge
 Function; finance controller boleh melihat senarai tetapi
 tidak boleh mengubahnya. Akses terus daripada klien disekat oleh RLS.
 Setiap perubahan katalog direkodkan dalam `admin_catalog_audit`. Katalog plan
-dipautkan kepada tepat satu kategori, manakala kempen plan (Reward Plan dalam
+dipautkan kepada tepat satu kategori, manakala Reward (Reward Plan dalam
 pangkalan data) mesti memautkan sekurang-kurangnya satu Katalog Plan daripada
 kategori yang sama. Jadual tier menyimpan lajur amaun, baris tier dan satu lajur modal yang
 dipilih. Jumlah PO dikira dengan menjumlahkan semua lajur berangka selain modal.
-Paparan katalog menunjukkan jadual tier dan ganjaran tambahan sedia ada; ganjaran
+Katalog Plan dan Katalog Reward menunjukkan jadual tier dan ganjaran tambahan
+sedia ada; Katalog Reward turut memaparkan plan yang ditag. Ganjaran
 tambahan masih tidak boleh diedit dalam borang. Paparan ini hanya untuk admin,
 bukan portal ahli. Fungsi import dan laporan ahli belum dibina.
 

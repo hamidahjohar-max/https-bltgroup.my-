@@ -643,6 +643,7 @@ body.is-authenticated {
   font-size: 16px;
 }
 .catalog-tabs > button { min-height: 58px; font-size: 15px; }
+.catalog-subtabs > button { min-height: 42px; font-size: 14px; }
 .category-list li {
   justify-content: flex-start;
   border-color: #39759b;
