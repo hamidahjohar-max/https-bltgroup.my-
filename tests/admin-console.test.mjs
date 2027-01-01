@@ -181,7 +181,10 @@ test("catalog preview renders saved tiers and respects delete permission", async
     tier_config: {
       columns: [{ id: "modal", label: "Modal" }, { id: "reward", label: "Imbuhan" }],
       modalColumnId: "modal",
-      tiers: [{ amounts: { modal: "50", reward: "8,300,000" }, payoutTotal: "8,300,000", additionalReward: "Hadiah" }],
+      tiers: [
+        { amounts: { modal: "50", reward: "8,300,000" }, payoutTotal: "8,300,000", additionalReward: "Hadiah" },
+        { amounts: { modal: "100", reward: "9,000,000" }, payoutTotal: "9,000,000", additionalReward: "" },
+      ],
     },
   };
   const options = {
@@ -189,6 +192,17 @@ test("catalog preview renders saved tiers and respects delete permission", async
     today: "2026-10-01", canEdit: true, canDelete: false, onSelect() {}, onEdit() {}, onDelete() {},
   };
   assert.equal(context.renderCatalogPreview(options), "p1");
+  const findClass = (node, name) => node.className === name
+    ? node : node.children.map((child) => findClass(child, name)).find(Boolean);
+  const chart = findClass(element("catalog-preview-detail"), "catalog-chart");
+  assert.equal(findClass(chart, "catalog-chart-title").textContent, "RBO SI");
+  assert.match(findClass(chart, "catalog-chart-dates").textContent, /Tarikh buka: 01\/10\/2026/);
+  assert.match(findClass(chart, "catalog-chart-dates").textContent, /Tarikh tutup: Tidak ditetapkan/);
+  const table = findClass(chart, "catalog-preview-table");
+  assert.equal(table.attributes["aria-label"], "Jadual tier RBO SI");
+  assert.equal(table.children[1].children.length, 2);
+  assert.match(table.textContent, /8,300,000/);
+  assert.match(table.textContent, /9,000,000/);
   assert.match(element("catalog-preview-detail").textContent, /8,300,000/);
   assert.match(element("catalog-preview-detail").textContent, /Hadiah/);
   assert.match(element("catalog-preview-detail").textContent, /Tidak ditetapkan/);
@@ -210,6 +224,8 @@ test("catalog preview renders saved tiers and respects delete permission", async
   assert.match(element("reward-preview-detail").textContent, /8,300,000/);
   assert.match(element("reward-preview-detail").textContent, /Edit Reward/);
   assert.match(element("reward-preview-detail").textContent, /TUTUP MANUAL/);
+  assert.equal(findClass(element("reward-preview-detail"), "catalog-chart-title").textContent, "Reward A");
+  assert.equal(findClass(element("reward-preview-detail"), "catalog-preview-table").attributes["aria-label"], "Jadual tier Reward A");
   assert.doesNotMatch(element("reward-preview-detail").textContent, /Padam Reward/);
   assert.doesNotMatch(element("reward-preview-detail").textContent, /TIDAK AKTIF|Salin Plan/);
   let deletedReward;

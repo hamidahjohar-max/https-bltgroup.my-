@@ -7,9 +7,9 @@
   --muted: #bfd0e3;
   --blue: #1762f5;
   --cyan: #38c0ff;
-  --heading: Georgia, "Times New Roman", serif;
-  --mono: "Courier New", ui-monospace, monospace;
   --sans: "Segoe UI", Arial, sans-serif;
+  --heading: var(--sans);
+  --mono: var(--sans);
   font-family: var(--sans);
 }
 
@@ -45,7 +45,7 @@ button { font: inherit; }
   gap: 14px;
   min-width: 0;
   color: #e5eaf5;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--sans);
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 3px;
@@ -73,7 +73,7 @@ button { font: inherit; }
   justify-content: center;
   border: 1px solid #28465e;
   border-radius: 8px;
-  font-family: "Courier New", monospace;
+  font-family: var(--sans);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: .5px;
@@ -121,7 +121,7 @@ button { font: inherit; }
   border-radius: 20px;
   background: #06203a;
   color: #acd9f1;
-  font-family: "Courier New", monospace;
+  font-family: var(--sans);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 2px;
@@ -141,7 +141,7 @@ button { font: inherit; }
 h1 {
   margin: 25px 0 29px;
   color: #e7edf7;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--sans);
   font-size: clamp(62px, 6.5vw, 82px);
   font-weight: 700;
   letter-spacing: -2px;
@@ -174,7 +174,7 @@ h1 span {
   gap: 14px;
   border: 1px solid transparent;
   border-radius: 9px;
-  font-family: "Courier New", monospace;
+  font-family: var(--sans);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 1px;
@@ -183,7 +183,7 @@ h1 span {
 
 .button:hover { transform: translateY(-2px); }
 .button-primary { border-color: #397fff; background: #1763f5; box-shadow: 0 8px 18px #0758ff44; }
-.button-primary span { font-family: Arial, sans-serif; font-size: 20px; font-weight: 400; }
+.button-primary span { font-size: 20px; font-weight: 400; }
 .button-secondary { border-color: #29394e; background: #111827; }
 
 .hero-art {
@@ -222,8 +222,8 @@ h1 span {
 }
 
 .portal-dialog::backdrop { background: #010713bf; backdrop-filter: blur(5px); }
-.dialog-kicker { color: #70cfff; font: 700 11px "Courier New", monospace; letter-spacing: 2px; }
-.portal-dialog h2 { margin: 9px 0; font: 700 27px Georgia, serif; }
+.dialog-kicker { color: #70cfff; font: 700 11px var(--sans); letter-spacing: 2px; }
+.portal-dialog h2 { margin: 9px 0; font: 700 27px var(--sans); }
 .portal-dialog p:last-child { margin-bottom: 0; color: var(--muted); line-height: 1.6; }
 .dialog-close { float: right; border: 0; background: transparent; color: #b7c8dc; font-size: 28px; cursor: pointer; }
 

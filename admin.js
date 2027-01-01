@@ -251,9 +251,6 @@ function renderCatalogPreview({
     list.append(button);
   }
 
-  const heading = document.createElement("h3");
-  heading.textContent = selected.name;
-  detail.append(heading);
   const selectedStatus = catalogStatus(selected, today);
   const status = document.createElement("span");
   status.className = `plan-status ${selectedStatus.open ? "is-active" : "is-inactive"}`;
@@ -261,7 +258,7 @@ function renderCatalogPreview({
   detail.append(status);
   const meta = document.createElement("p");
   meta.className = "catalog-preview-meta";
-  meta.textContent = `Tarikh buka: ${date(selected.starts_on)} · Tarikh tutup: ${date(selected.ends_on)} · Pembayar: ${payerNames.get(selected.payer_id) || "—"}`;
+  meta.textContent = `Pembayar: ${payerNames.get(selected.payer_id) || "—"}`;
   detail.append(meta);
   if (isReward) {
     const planNames = new Map(linkedPlans.map((plan) => [plan.id, plan.name]));
@@ -272,18 +269,34 @@ function renderCatalogPreview({
     detail.append(links);
   }
 
+  const chart = document.createElement("section");
+  chart.className = "catalog-chart";
+  const heading = document.createElement("h3");
+  heading.className = "catalog-chart-title";
+  heading.textContent = selected.name;
+  chart.append(heading);
+  const dates = document.createElement("div");
+  dates.className = "catalog-chart-dates";
+  for (const [label, value] of [["Tarikh buka", selected.starts_on], ["Tarikh tutup", selected.ends_on]]) {
+    const item = document.createElement("span");
+    item.textContent = `${label}: ${date(value)}`;
+    dates.append(item);
+  }
+  chart.append(dates);
+  detail.append(chart);
+
   const config = selected.tier_config;
   if (!config || !config.columns.length || !config.tiers.length) {
     const empty = document.createElement("p");
+    empty.className = "catalog-chart-empty";
     empty.textContent = `Jadual tier belum disediakan untuk ${name} ini.`;
-    detail.append(empty);
+    chart.append(empty);
   } else {
-    const tableTitle = document.createElement("h4");
-    tableTitle.textContent = `JADUAL TIER · ${config.tiers.length} pilihan`;
     const wrap = document.createElement("div");
-    wrap.className = "table-wrap";
+    wrap.className = "catalog-chart-scroll";
     const table = document.createElement("table");
-    table.className = "member-table catalog-preview-table";
+    table.className = "catalog-preview-table";
+    table.setAttribute("aria-label", `Jadual tier ${selected.name}`);
     const thead = document.createElement("thead");
     const headRow = document.createElement("tr");
     const includeReward = config.tiers.some((tier) => tier.additionalReward);
@@ -317,7 +330,7 @@ function renderCatalogPreview({
     });
     table.append(thead, tbody);
     wrap.append(table);
-    detail.append(tableTitle, wrap);
+    chart.append(wrap);
   }
   const actions = document.createElement("div");
   actions.className = "catalog-preview-actions";
