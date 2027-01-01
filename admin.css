@@ -661,7 +661,7 @@ body.is-authenticated [data-view="master-list"] #dashboard-breadcrumb {
   font-size: 11px;
 }
 body.is-authenticated [data-view="master-list"] .member-backup-row {
-  margin: 0 0 10px;
+  display: none;
 }
 body.is-authenticated [data-view="master-list"] .member-backup-row .text-button {
   min-height: 28px;
@@ -708,15 +708,15 @@ body.is-authenticated [data-view="master-list"] .member-toolbar > .text-button {
   }
 }
 body.is-authenticated [data-view="master-list"] .member-actions {
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 body.is-authenticated [data-view="master-list"] .member-actions > button {
   width: 100%;
-  min-height: 76px;
-  padding: 12px 16px;
+  min-height: 64px;
+  padding: 10px 16px;
   justify-content: flex-start;
   text-align: left;
   font-size: 12px;
@@ -770,7 +770,7 @@ body.is-authenticated [data-view="master-list"] #member-purchase-check {
 .member-form-section { margin-top: 14px; }
 .member-form-section h3 { margin: 0 0 10px; color: #9dcaef; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; }
 body.is-authenticated [data-view="master-list"] .table-wrap {
-  min-height: 330px;
+  min-height: 190px;
   border-radius: 8px;
   background: #091f3a;
 }
@@ -786,12 +786,12 @@ body.is-authenticated [data-view="master-list"] .member-table th {
   font-size: 9px;
 }
 body.is-authenticated [data-view="master-list"] .member-table td {
-  height: 220px;
+  height: 140px;
   padding: 10px;
   vertical-align: middle;
 }
 body.is-authenticated [data-view="master-list"] .member-table .no-member-data {
-  height: 220px;
+  height: 140px;
   color: #bad0e8;
   position: relative;
   background:

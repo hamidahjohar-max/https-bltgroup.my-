@@ -255,8 +255,10 @@ test("dashboard uses the top navigation and member controls", async () => {
   assert.match(html, /class="dashboard-heading"[\s\S]*?class="display-row"/);
   assert.match(html, /class="display-row"[\s\S]*?id="display-settings-toggle"/);
   assert.match(html, /id="member-purchase"/);
-  assert.match(html, /<div class="member-backup-row">[\s\S]*?<\/div>\s*<div class="member-actions">/);
+  assert.match(html, /<\/div>\s*<div class="member-actions">/);
+  assert.doesNotMatch(html, /Sandaran Penuh/);
   assert.doesNotMatch(html, /<div class="member-actions">[\s\S]*?Sandaran Penuh/);
+  assert.match(html, /class="dashboard-heading"/);
 });
 
 test("plan and reward forms identify payers as Pembayar", async () => {
