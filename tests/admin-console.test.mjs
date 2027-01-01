@@ -253,6 +253,8 @@ test("dashboard uses sidebar navigation and compact member controls", async () =
   assert.match(html, /<span>Katalog Reward<\/span>/);
   assert.match(html, /class="dashboard-heading"/);
   assert.match(html, /id="member-purchase"/);
+  assert.match(html, /<div class="member-backup-row">[\s\S]*?<\/div>\s*<div class="member-actions">/);
+  assert.doesNotMatch(html, /<div class="member-actions">[\s\S]*?Sandaran Penuh/);
 });
 
 test("plan and reward forms identify payers as Pembayar", async () => {
