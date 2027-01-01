@@ -72,7 +72,7 @@ test("catalog navigation switches between plan and reward groups and their subpa
     };
   }
   const tabs = [tab("catalog", "plan"), tab("preview", "plan"), tab("settings", "plan"),
-    tab("campaign", "reward"), tab("reward-preview", "reward")];
+    tab("campaign", "reward"), tab("reward-preview", "reward"), tab("settings", "reward")];
   const groups = ["plan", "reward"].map((name) => ({
     dataset: { catalogGroup: name },
     classList: { toggle(_name, active) { this.active = active; } },
@@ -81,6 +81,9 @@ test("catalog navigation switches between plan and reward groups and their subpa
   }));
   const groupPanels = ["plan", "reward"].map((name) => ({
     dataset: { catalogGroupPanel: name }, hidden: name !== "plan",
+  }));
+  const subtabs = ["plan", "reward"].map((name) => ({
+    dataset: { catalogSubtabs: name }, hidden: name !== "plan",
   }));
   const panels = [
     { dataset: { catalogPanel: "catalog" }, hidden: false },
@@ -95,7 +98,8 @@ test("catalog navigation switches between plan and reward groups and their subpa
     querySelectorAll: (selector) => selector === "[data-catalog-tab]" ? tabs :
       selector === "[data-catalog-panel]" ? panels :
       selector === "[data-catalog-group]" ? groups :
-      selector === "[data-catalog-group-panel]" ? groupPanels : []
+      selector === "[data-catalog-group-panel]" ? groupPanels :
+      selector === "[data-catalog-subtabs]" ? subtabs : []
   };
   runInNewContext(await readFile(new URL("../admin.js", import.meta.url), "utf8"), {
     document, window: {}
@@ -112,12 +116,20 @@ test("catalog navigation switches between plan and reward groups and their subpa
   assert.equal(groupPanels[0].hidden, true);
   assert.equal(groupPanels[1].hidden, false);
   assert.equal(groups[1].pressed, "true");
+  assert.equal(subtabs[0].hidden, true);
+  assert.equal(subtabs[1].hidden, false);
   assert.equal(panels[3].hidden, false);
   tabs[4].click();
   assert.equal(panels[3].hidden, true);
   assert.equal(panels[4].hidden, false);
+  tabs[5].click();
+  assert.equal(panels[2].hidden, false);
+  assert.equal(tabs[2].pressed, "false");
+  assert.equal(tabs[5].pressed, "true");
   groups[0].click();
   assert.equal(groupPanels[0].hidden, false);
+  assert.equal(subtabs[0].hidden, false);
+  assert.equal(subtabs[1].hidden, true);
   assert.equal(panels[0].hidden, false);
   tabs[2].click();
   assert.equal(panels[0].hidden, true);
@@ -126,42 +138,13 @@ test("catalog navigation switches between plan and reward groups and their subpa
   assert.equal(tabs[2].pressed, "true");
 });
 
-test("single-row catalog navigation switches groups without duplicate active tabs", async () => {
-  const definitions = [
-    ["catalog", "plan", true], ["preview", "plan", false], ["settings", "plan", false],
-    ["campaign", "reward", true], ["reward-preview", "reward", false],
-  ];
-  const tabs = definitions.map(([name, group, primary]) => ({
-    dataset: { catalogTab: name, tabGroup: group, ...(primary ? { catalogGroup: group } : {}) },
-    classList: { toggle(_name, active) { this.active = active; } },
-    setAttribute(_name, value) { this.pressed = value; },
-    addEventListener(_type, handler) { this.click = handler; },
-  }));
-  const groupPanels = ["plan", "reward"].map((name) => ({
-    dataset: { catalogGroupPanel: name }, hidden: name !== "plan",
-  }));
-  const panels = definitions.map(([name]) => ({ dataset: { catalogPanel: name }, hidden: true }));
-  const document = {
-    body: { classList: { toggle() {} } },
-    getElementById: () => ({ addEventListener() {}, textContent: "" }),
-    querySelectorAll: (selector) => selector === "[data-catalog-tab]" ? tabs :
-      selector === "[data-catalog-group]" ? tabs.filter((tab) => tab.dataset.catalogGroup) :
-      selector === "[data-catalog-group-panel]" ? groupPanels :
-      selector === "[data-catalog-panel]" ? panels : [],
-  };
-  runInNewContext(await readFile(new URL("../admin.js", import.meta.url), "utf8"), {
-    document, window: {},
-  });
-  tabs[4].click();
-  assert.equal(groupPanels[0].hidden, true);
-  assert.equal(groupPanels[1].hidden, false);
-  assert.equal(panels[4].hidden, false);
-  assert.deepEqual(tabs.filter((tab) => tab.pressed === "true").map((tab) => tab.dataset.catalogTab),
-    ["reward-preview"]);
-  tabs[0].click();
-  assert.equal(groupPanels[0].hidden, false);
-  assert.equal(groupPanels[1].hidden, true);
-  assert.equal(panels[0].hidden, false);
+test("catalog shows two primary groups and tags rewards to a plan", async () => {
+  const html = await readFile(new URL("../admin.html", import.meta.url), "utf8");
+  const primaryTabs = html.match(/<div class="catalog-tabs"[\s\S]*?<\/div>/)?.[0] || "";
+  assert.equal((primaryTabs.match(/data-catalog-group=/g) || []).length, 2);
+  assert.match(html, /data-catalog-subtabs="plan"[\s\S]*?Tambah Plan Baru[\s\S]*?Katalog Plan[\s\S]*?Pembayar/);
+  assert.match(html, /data-catalog-subtabs="reward"[\s\S]*?Tambah Reward Baru[\s\S]*?Katalog Reward[\s\S]*?Pembayar/);
+  assert.match(html, /Tag Katalog Plan \(wajib\)<select id="reward-plan-catalogs" multiple required/);
 });
 
 test("catalog preview renders saved tiers and respects delete permission", async () => {
@@ -244,13 +227,14 @@ test("catalog preview renders saved tiers and respects delete permission", async
   assert.match(element("reward-preview-detail").textContent, /Tiada Reward/);
 });
 
-test("dashboard uses sidebar navigation and compact member controls", async () => {
+test("dashboard uses the top navigation and member controls", async () => {
   const html = await readFile(new URL("../admin.html", import.meta.url), "utf8");
-  assert.match(html, /<span>Dashboard<\/span>/);
-  assert.match(html, /<span>Masterlist Ahli<\/span>/);
-  assert.match(html, /<span>Pembayar<\/span>/);
-  assert.match(html, /<span>Urus Reward<\/span>/);
-  assert.match(html, /<span>Katalog Reward<\/span>/);
+  assert.match(html, /<span>MASTER<br \/>LIST<\/span>/);
+  assert.match(html, /<span>KATALOG<br \/>PLAN<\/span>/);
+  assert.match(html, /<span>AKSES<br \/>AHLI<\/span>/);
+  assert.match(html, /<span>TONG<br \/>SAMPAH<\/span>/);
+  assert.match(html, /<span>AKAUN<br \/>ADMIN<\/span>/);
+  assert.match(html, /<span>LOG<br \/>AKTIVITI<\/span>/);
   assert.match(html, /class="dashboard-heading"/);
   assert.match(html, /id="member-purchase"/);
   assert.match(html, /<div class="member-backup-row">[\s\S]*?<\/div>\s*<div class="member-actions">/);

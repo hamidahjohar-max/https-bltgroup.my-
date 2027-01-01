@@ -169,8 +169,12 @@ function selectCatalogTab(tab) {
   document.querySelectorAll("[data-catalog-group-panel]").forEach((panel) => {
     panel.hidden = panel.dataset.catalogGroupPanel !== tab.dataset.tabGroup;
   });
+  document.querySelectorAll("[data-catalog-subtabs]").forEach((subtabs) => {
+    subtabs.hidden = subtabs.dataset.catalogSubtabs !== tab.dataset.tabGroup;
+  });
   document.querySelectorAll("[data-catalog-tab]").forEach((item) => {
-    const active = item.dataset.catalogTab === tab.dataset.catalogTab;
+    const active = item.dataset.catalogTab === tab.dataset.catalogTab &&
+      item.dataset.tabGroup === tab.dataset.tabGroup;
     item.classList.toggle("catalog-tab-active", active);
     item.setAttribute("aria-pressed", String(active));
   });
