@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.manage-catalog]
 verify_jwt = false
+
+[functions.manage-members]
+verify_jwt = false

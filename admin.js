@@ -305,6 +305,7 @@ if (!window.supabase) {
   const client = window.supabase.createClient(projectUrl, publishableKey, {
     auth: { flowType: "implicit" }
   });
+  const members = typeof window.initMembers === "function" ? window.initMembers(client) : null;
   if (isInvitation) sessionStorage.setItem("admin-invitation", "pending");
   let acceptingInvitation = isInvitation || sessionStorage.getItem("admin-invitation") === "pending";
   let refreshNumber = 0;
@@ -1212,8 +1213,9 @@ if (!window.supabase) {
     $("campaign-import").disabled = true;
     const { data, error } = await client.auth.getSession();
     if (currentRefresh !== refreshNumber) return;
-    if (error) { message("Sesi tidak dapat dibaca. Sila muat semula."); return; }
+    if (error) { members?.clear(); message("Sesi tidak dapat dibaca. Sila muat semula."); return; }
     if (!data.session) {
+      members?.clear();
       rolesReady = false;
       displayPreferencesUserId = null;
       $("invite-submit").disabled = true;
@@ -1226,16 +1228,19 @@ if (!window.supabase) {
       }
       return;
     }
-    if (acceptingInvitation) { show("password-section"); return; }
+    members?.resetIfDifferent(data.session.user.id);
+    if (acceptingInvitation) { members?.clear(); show("password-section"); return; }
     const { data: admin, error: roleError } = await client.from("admin_users")
       .select("name,role").eq("id", data.session.user.id).maybeSingle();
     if (currentRefresh !== refreshNumber) return;
     if (roleError) {
+      members?.clear();
       show("login-section");
       message("Tidak dapat menyemak akses admin. Sila hubungi master admin.");
       return;
     }
     if (!admin || !Object.hasOwn(roleLabels, admin.role)) {
+      members?.clear();
       await client.auth.signOut();
       show("login-section");
       message("Akaun ini tidak mempunyai akses admin.");
@@ -1247,6 +1252,7 @@ if (!window.supabase) {
     $("profile-role").textContent = roleLabels[admin.role].toUpperCase();
     loadDisplayCards(data.session.user.id);
     currentRole = admin.role;
+    void members?.setUser(data.session.user.id, admin.role);
     const canResetPasscodes = ["master_admin", "super_admin"].includes(admin.role);
     $("master-section").hidden = !canResetPasscodes;
     $("invite-panel").hidden = admin.role !== "master_admin";

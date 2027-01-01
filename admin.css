@@ -549,6 +549,12 @@ body.is-authenticated {
 .catalog-file-actions label { color: #bfd0e3; font-size: 13px; }
 .catalog-import-result { white-space: pre-wrap; overflow-wrap: anywhere; color: #ffe294; font: inherit; }
 .catalog-status-toggle { display: block; margin-top: 6px; }
+.member-pagination { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+.member-dialog { width: min(1050px, 94vw); max-height: 90vh; overflow: auto; padding: 22px; border: 1px solid #47779f; border-radius: 12px; color: #eef5ff; background: #0b2949; }
+.member-dialog::backdrop { background: #000a; }
+.member-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.member-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 18px 0; }
+.member-form-grid label { display: grid; gap: 6px; }
 .catalog-tab-active, .catalog-gold-button {
   display: grid;
   place-items: center;

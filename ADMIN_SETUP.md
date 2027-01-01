@@ -46,13 +46,19 @@ Halaman admin boleh dibuka di `/admin.html`.
    memberi Super Admin akses padam Plan dan pembayar.
 10. Jalankan `supabase/migrations/20270101110000_catalog_auto_status.sql` untuk
     kawalan status manual Reward dan import Reward dengan status tersebut.
-11. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
+11. Jalankan `supabase/migrations/20270101120000_members.sql` untuk jadual ahli,
+    had akses dan audit. Ambil sandaran dahulu dan jangan jalankan dua kali.
+12. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
    `manage-admins`, dan deploy `manage-catalog`. Pastikan function boleh membaca
    nilai persekitaran Supabase yang sedia ada. Hanya selepas itu terbitkan
    perubahan frontend. Jika frontend diterbitkan dahulu, pengurusan katalog
    dinyahaktifkan oleh function sehingga migrasi dan deploy selesai.
    Pengurusan peranan dan jemputan juga kekal dinyahaktifkan sehingga database dan
    function `manage-admins` dikemas kini. Log masuk master kekal tersedia.
+   Deploy juga **kedua-dua** fail `index.ts` dan `handler.js` untuk function
+   `manage-members`, dengan `verify_jwt = false` seperti `supabase/config.toml`;
+   function tetap mengesahkan token dan peranan pada setiap permintaan.
+   Terbitkan frontend hanya selepas migrasi dan function ahli siap.
 
 Polisi ini membolehkan pengguna yang telah log masuk membaca rekod sendiri sahaja.
 Tiada pengguna boleh menukar peranan melalui klien. Pengurusan admin dilakukan
@@ -84,7 +90,7 @@ apabila modul pembelian dibina, admin mesti boleh merekod pembelian walaupun
 Plan atau Reward sudah tutup.
 Import, eksport dan templat tersedia dalam CSV, Excel `.xlsx` dan `.xls` selepas
 migrasi dan function terkini diterbitkan.
-Kiraan rekod ahli belum dipaparkan kerana modul ahli belum disambungkan. Hanya
+Kiraan rekod ahli dan plan yang dibeli belum dipaparkan. Hanya
 master admin, super admin dan admin khas boleh mengurus katalog melalui Edge
 Function; finance controller boleh melihat senarai tetapi
 tidak boleh mengubahnya. Akses terus daripada klien disekat oleh RLS.
@@ -124,9 +130,32 @@ dijana menambah apostrof pada permulaan nilai yang menyerupai formula; import
 CSV membuang satu apostrof sedemikian, termasuk pada fail daripada sumber lain.
 Fail Excel mengekalkan nilai teks tersebut tanpa perubahan.
 
-Jadual ahli, pembelian, kempen, penyata bank dan penguatkuasaan akses pada data
-tersebut belum dibina. Jangan masukkan data ahli sebenar sehingga RLS, kebenaran
-terperinci dan audit bagi modul berkenaan telah dibina dan diuji di pelayan.
+### Ahli
+
+Selepas migrasi dan function dideploy, Master dan Super Admin boleh menambah dan
+menyunting ahli. Master, Super, Admin Khas, Admin Data dan Finance Controller
+boleh mencari, melihat senarai dan membuka butiran ahli termasuk maklumat bank
+dan waris. Peranan lama `admin` tiada akses. Pastikan pelantikan semua peranan
+yang dibenarkan telah disemak sebelum memasukkan data sebenar.
+
+Nama dan No. KP/Pasport wajib; No. KP/Pasport berganda ditolak tanpa mengira
+huruf besar/kecil, ruang atau tanda baca. No. ID kosong dijana sebagai
+`BLJ-0001` dan seterusnya, melangkau ID yang sudah wujud. ID lama boleh ditaip
+secara manual dan mesti unik. Status ialah `AKTIF` atau `ARWAH`, dan jenis akaun
+ialah Simpanan, Semasa atau Bersama. Semua nombor disimpan sebagai teks.
+Senarai memaparkan sehingga 50 rekod setiap halaman; carian dijalankan pada
+pelayan. Akses terus klien kepada jadual disekat; function mengesahkan peranan
+dan audit menyimpan jenis tindakan, pelaku dan ID rekod tanpa butiran peribadi.
+Semak RLS, peranan, sandaran, perlindungan peranti dan audit di persekitaran ujian
+sebelum menggunakan data sebenar. Fungsi padam, import, eksport, dan kiraan ahli
+belum dibina.
+
+Fungsi **Semak Plan Ahli** belum dibina; apabila dibina, aksesnya hanya untuk
+Master dan Super Admin.
+
+Pembelian, kempen, penyata bank dan penguatkuasaan akses pada data tersebut
+belum dibina. Jangan masukkan data pembelian sebenar sehingga RLS, kebenaran
+terperinci dan audit modul berkenaan telah dibina dan diuji di pelayan.
 
 Apabila modul data dibina, keperluan yang telah dipersetujui ialah:
 
@@ -172,7 +201,7 @@ jemputan emel mungkin telah dihantar tetapi akses ditolak oleh had database.
 Semak akaun dalam Authentication dan uruskan pemulihan secara manual; jangan
 anggap e-mel jemputan bermaksud akses berjaya diberikan.
 Membuang akses admin tidak memadam akaun Auth dan tidak mengubah master admin.
-Pengurusan ahli, pembelian dan pendaftaran belum dibina. Sebelum deploy katalog,
+Pembelian dan pendaftaran ahli sendiri belum dibina. Sebelum deploy katalog,
 pastikan kedua-dua migrasi peranan dan migrasi katalog digunakan mengikut turutan,
 dan function `manage-catalog` telah dideploy.
 

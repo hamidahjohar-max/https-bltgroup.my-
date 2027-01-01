@@ -8,12 +8,13 @@
     <meta http-equiv="Expires" content="0" />
     <title>Admin — Billion Tribe</title>
     <link rel="icon" href="billion-journey-logo.jpeg" type="image/jpeg" />
-    <link rel="stylesheet" href="admin.css?v=admin-auto-status-20270101" />
+    <link rel="stylesheet" href="admin.css?v=admin-members-20270101" />
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
     <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@e965/xlsx@0.20.3/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
     <script defer src="catalog-files.js?v=20270101-auto-status"></script>
-    <script defer src="admin.js?v=admin-auto-status-20270101"></script>
+    <script defer src="members.js?v=20270101"></script>
+    <script defer src="admin.js?v=admin-members-20270101"></script>
   </head>
   <body>
     <header class="admin-header">
@@ -76,7 +77,7 @@
         <div class="console-content">
           <div class="prototype-banner">
             <strong>MODUL AKTIF</strong>
-            <span>Pembayar, plan dan reward boleh diurus. Modul ahli, pembelian dan log masih dalam pembinaan.</span>
+            <span>Maklumat ahli, pembayar, plan dan reward boleh diurus. Pembelian dan log masih dalam pembinaan.</span>
           </div>
           <section class="console-view" data-view="master-list" aria-labelledby="master-list-title">
             <div class="view-label" id="master-list-title">PAPAN PEMUKA</div>
@@ -103,7 +104,7 @@
             </div>
             <div class="display-cards" aria-live="polite">
               <article class="display-card" data-display-card="memberCount">
-                <span>Jumlah Ahli</span><strong>—</strong><small>Data ahli belum tersedia</small>
+                <span>Jumlah Ahli</span><strong>—</strong><small>Kiraan belum disambungkan</small>
               </article>
               <article class="display-card" data-display-card="capacity">
                 <span>Kapasiti</span><strong>—</strong><small>Data ahli belum tersedia</small>
@@ -119,22 +120,23 @@
               </article>
             </div>
             <div class="member-toolbar">
-              <label class="search-field">
+              <form id="member-search-form" class="search-field">
                 <span aria-hidden="true">⌕</span>
-                <input type="search" placeholder="Cari nama, No KP / PASPORT atau NO ID..." disabled aria-label="Cari ahli (belum tersedia)" />
-              </label>
+                <input id="member-search" type="search" maxlength="150" placeholder="Cari nama, No KP / PASPORT atau NO ID..." disabled aria-label="Cari ahli" />
+                <button id="member-search-submit" type="submit" disabled>Cari</button>
+              </form>
               <label class="plan-filter">
                 <span class="sr-only">Tapis mengikut plan</span>
                 <select disabled><option>Semua Plan</option></select>
               </label>
-              <button class="light-button" type="button" disabled title="Aktif selepas jadual ahli disediakan">⇧ &nbsp;Import Excel/CSV</button>
-              <button class="light-button" type="button" disabled title="Aktif selepas jadual ahli disediakan">▤ &nbsp;Import Resit</button>
+              <button class="light-button" type="button" disabled title="Import ahli belum dibina">⇧ &nbsp;Import Excel/CSV</button>
+              <button class="light-button" type="button" disabled title="Import resit belum dibina">▤ &nbsp;Import Resit</button>
               <button class="text-button" type="button" disabled title="Templat import akan disediakan kemudian">▤ &nbsp;Templat</button>
-              <button class="text-button" type="button" disabled title="Eksport aktif selepas data ahli disediakan">↓ &nbsp;Eksport Semua</button>
+              <button class="text-button" type="button" disabled title="Eksport ahli belum dibina">↓ &nbsp;Eksport Semua</button>
             </div>
             <div class="member-actions">
               <button class="text-button" type="button" disabled title="Sandaran akan disediakan selepas pangkalan data ahli siap">▣ &nbsp;Sandaran Penuh</button>
-              <button class="orange-button member-action-button" type="button" disabled title="Borang ahli akan disediakan selepas pangkalan data dan kebenaran siap">
+              <button id="member-add" class="orange-button member-action-button" type="button" disabled>
                 <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4" /><path d="M2 21v-2a7 7 0 0 1 11-5.7M19 14v8m-4-4h8" /></svg>
                 <span>TAMBAH AHLI</span>
               </button>
@@ -147,6 +149,7 @@
                 <span>KEY IN PEMBELIAN</span>
               </button>
             </div>
+            <p id="member-message" role="status" aria-live="polite">Modul ahli belum disediakan.</p>
             <div class="table-wrap">
               <table class="member-table">
                 <thead>
@@ -155,13 +158,44 @@
                     <th>BANK</th><th>PLAN</th><th>STATUS</th><th><span class="sr-only">Tindakan</span></th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody id="member-list">
                   <tr><td colspan="8" class="no-member-data">
                     Senarai ahli belum disambungkan. Data akan dipaparkan selepas disediakan dan diimport dengan selamat.
                   </td></tr>
                 </tbody>
               </table>
             </div>
+            <div class="member-pagination">
+              <button id="member-previous" class="light-button" type="button" disabled>Sebelumnya</button>
+              <span id="member-page"></span>
+              <button id="member-next" class="light-button" type="button" disabled>Seterusnya</button>
+            </div>
+            <dialog id="member-dialog" class="member-dialog" aria-labelledby="member-dialog-title">
+              <div class="member-dialog-header">
+                <h2 id="member-dialog-title">Tambah Ahli</h2>
+                <button id="member-close" class="light-button" type="button" aria-label="Tutup">×</button>
+              </div>
+              <p>Angka disimpan seperti ditaip. Nama dan No. KP/Pasport wajib diisi.</p>
+              <form id="member-form" autocomplete="off">
+                <input id="member-record-id" type="hidden" />
+                <div class="member-form-grid">
+                  <label>No. ID <input id="member-no" type="text" maxlength="50" placeholder="Automatik jika kosong" /></label>
+                  <label>Nama * <input id="member-name" type="text" maxlength="150" required /></label>
+                  <label>No. KP / Pasport * <input id="member-identity" type="text" maxlength="50" required /></label>
+                  <label>No. HP <input id="member-phone" type="tel" maxlength="50" /></label>
+                  <label>E-mel <input id="member-email" type="email" maxlength="254" /></label>
+                  <label>Bank <input id="member-bank" type="text" maxlength="100" /></label>
+                  <label>No. Akaun <input id="member-account" type="text" maxlength="80" /></label>
+                  <label>Jenis Akaun <select id="member-account-type"><option value="">Pilih jenis</option><option value="SIMPANAN">Simpanan</option><option value="SEMASA">Semasa</option><option value="BERSAMA">Bersama</option></select></label>
+                  <label>Nama Waris <input id="member-heir-name" type="text" maxlength="150" /></label>
+                  <label>No. KP Waris <input id="member-heir-identity" type="text" maxlength="50" /></label>
+                  <label>No. HP Waris <input id="member-heir-phone" type="tel" maxlength="50" /></label>
+                  <label>Status <select id="member-status"><option value="AKTIF">Aktif</option><option value="ARWAH">Arwah</option></select></label>
+                </div>
+                <p id="member-form-message" role="status" aria-live="polite"></p>
+                <button id="member-save" class="catalog-gold-button" type="submit">Simpan Ahli</button>
+              </form>
+            </dialog>
           </section>
           <section class="console-view catalog-view" data-view="plans" aria-labelledby="catalog-title" hidden>
             <div class="view-label">URUS PLAN</div>
@@ -407,7 +441,7 @@
             <h1 class="view-heading">Log Aktiviti</h1>
             <article class="placeholder-card"><h2>Aktiviti admin</h2><p>Log aktiviti akan tersedia selepas audit log disediakan.</p></article>
           </section>
-          <p class="privacy-note">Maklumat peribadi ahli tidak akan dipaparkan sehingga pangkalan data dan aksesnya disediakan dengan selamat.</p>
+          <p class="privacy-note">Maklumat ahli hanya untuk pengguna yang diberi akses. Jangan berkongsi akaun admin.</p>
         </div>
       </section>
     </main>
