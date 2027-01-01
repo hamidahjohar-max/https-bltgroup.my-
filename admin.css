@@ -1110,3 +1110,8 @@ button.plan-status { cursor: pointer; }
 @media (max-width: 760px) {
   .catalog-preview-layout { grid-template-columns: 1fr; }
 }
+
+body,
+body * {
+  font-family: "Segoe UI", Arial, sans-serif !important;
+}

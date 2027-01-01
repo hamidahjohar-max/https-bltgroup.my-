@@ -7,8 +7,8 @@
   --peach: #f4b6a0;
   --lilac: #d3c9ec;
   --night: #20231e;
-  --sans: "Avenir Next", Avenir, "Segoe UI", sans-serif;
-  --display: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+  --sans: "Segoe UI", Arial, sans-serif;
+  --display: "Segoe UI", Arial, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -84,7 +84,7 @@ img { display: block; max-width: 100%; }
 h1, h2, h3, p { margin-top: 0; }
 h1, h2 { font-family: var(--display); letter-spacing: -4px; }
 .hero h1 { margin: 26px 0 19px; font-size: clamp(60px, 6.2vw, 88px); line-height: .99; font-weight: 600; }
-h1 em, h2 em { font-family: Georgia, serif; font-weight: 400; }
+h1 em, h2 em { font-family: var(--sans); font-weight: 400; }
 .hero h1 em { color: #859a36; }
 .hero-intro { max-width: 425px; font-size: 16px; line-height: 1.75; color: #656961; }
 .hero-actions { display: flex; align-items: center; gap: 26px; margin-top: 28px; }
@@ -198,7 +198,6 @@ h1 em, h2 em { font-family: Georgia, serif; font-weight: 400; }
 .gather-photo { min-height: 665px; position: relative; overflow: hidden; }
 .gather-photo::after { content: ""; position: absolute; inset: 35% 0 0; background: linear-gradient(transparent, #1117109c); }
 .gather-photo img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; }
-.photo-caption { position: absolute; z-index: 1; bottom: 43px; left: 9%; color: white; font-family: Georgia, serif; font-size: 21px; font-style: italic; }
 .gather-copy { padding: 90px 11% 75px 10%; align-self: center; }
 .eyebrow-light { color: #dfdfd5; }
 .eyebrow-light .eyebrow-dot { background: var(--lime); }
@@ -212,9 +211,9 @@ h1 em, h2 em { font-family: Georgia, serif; font-weight: 400; }
 .gather-list strong { color: white; font-size: 11px; }
 
 .quote-section { min-height: 370px; padding: 87px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; text-align: center; }
-.quote-mark { height: 54px; color: #b1c94e; font-family: Georgia, serif; font-size: 92px; line-height: 1; }
+.quote-mark { height: 54px; color: #b1c94e; font-family: var(--sans); font-size: 92px; line-height: 1; }
 .quote-section blockquote { margin: 12px 0 19px; font-family: var(--display); font-size: clamp(28px, 3.3vw, 43px); font-weight: 500; letter-spacing: -2px; line-height: 1.25; }
-.quote-section blockquote em { color: #859a36; font-family: Georgia, serif; font-weight: 400; }
+.quote-section blockquote em { color: #859a36; font-family: var(--sans); font-weight: 400; }
 .quote-section > p { margin: 0; font-size: 8px; letter-spacing: 1.6px; font-weight: 700; }
 .quote-spark { position: absolute; right: 17%; top: 31%; color: var(--peach); font-size: 32px; }
 
