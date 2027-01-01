@@ -635,15 +635,17 @@ body.is-authenticated #account-section .profile-menu { width: 150px; }
 body.is-authenticated [data-view="master-list"] .display-cards { display: none; }
 body.is-authenticated [data-view="master-list"] .display-row {
   display: flex;
-  min-height: 32px;
-  margin: 0 0 12px;
+  min-height: 0;
+  margin: 0;
   justify-content: flex-end;
   align-items: center;
 }
 body.is-authenticated [data-view="master-list"] .dashboard-heading {
+  justify-content: space-between;
+  gap: 12px;
   min-height: 58px;
-  margin: 0 0 14px;
-  padding: 0 0 10px;
+  margin: 0 0 10px;
+  padding: 0 0 8px;
   border-bottom: 1px solid #31526f;
 }
 body.is-authenticated [data-view="master-list"] .dashboard-heading .view-label {
@@ -831,7 +833,11 @@ body.is-authenticated [data-view="master-list"] .member-pagination {
   }
 }
 @media (max-width: 560px) {
+  body.is-authenticated [data-view="master-list"] .dashboard-heading {
+    flex-wrap: wrap;
+  }
   body.is-authenticated [data-view="master-list"] .display-row {
+    width: 100%;
     justify-content: flex-start;
   }
   body.is-authenticated [data-view="master-list"] .member-actions {

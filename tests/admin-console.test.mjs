@@ -252,6 +252,8 @@ test("dashboard uses the top navigation and member controls", async () => {
   assert.match(html, /<span>AKAUN<br \/>ADMIN<\/span>/);
   assert.match(html, /<span>LOG<br \/>AKTIVITI<\/span>/);
   assert.match(html, /class="dashboard-heading"/);
+  assert.match(html, /class="dashboard-heading"[\s\S]*?class="display-row"/);
+  assert.match(html, /class="display-row"[\s\S]*?id="display-settings-toggle"/);
   assert.match(html, /id="member-purchase"/);
   assert.match(html, /<div class="member-backup-row">[\s\S]*?<\/div>\s*<div class="member-actions">/);
   assert.doesNotMatch(html, /<div class="member-actions">[\s\S]*?Sandaran Penuh/);
