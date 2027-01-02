@@ -8,15 +8,15 @@
     <meta http-equiv="Expires" content="0" />
     <title>Admin — Billion Tribe</title>
     <link rel="icon" href="billion-journey-logo.jpeg" type="image/jpeg" />
-    <link rel="stylesheet" href="admin.css?v=catalog-blue-20270102" />
+    <link rel="stylesheet" href="admin.css?v=rbo-plan-codes-20270102" />
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
     <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@e965/xlsx@0.20.3/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
-    <script defer src="catalog-files.js?v=20270101-auto-status"></script>
-    <script defer src="members.js?v=20270101"></script>
+    <script defer src="catalog-files.js?v=rbo-plan-codes-20270102"></script>
+    <script defer src="members.js?v=rbo-plan-codes-20270102"></script>
     <script defer src="jszip.min.js?v=20270101"></script>
-    <script defer src="purchase-imports.js?v=20270101"></script>
-    <script defer src="admin.js?v=catalog-blue-20270102"></script>
+    <script defer src="purchase-imports.js?v=rbo-plan-codes-20270102"></script>
+    <script defer src="admin.js?v=rbo-plan-codes-20270102"></script>
   </head>
   <body>
     <header class="admin-header">
@@ -437,6 +437,9 @@
                   <label>Nama plan
                     <input id="catalog-plan-name" type="text" maxlength="150" placeholder="Contoh: 93. ONE-OFF RBO PLUS" required />
                   </label>
+                  <label>Kod Plan (Pembayar RBO)
+                    <input id="catalog-plan-code" type="text" maxlength="30" placeholder="Contoh: RBO-01" pattern="[A-Za-z0-9]+-[0-9]{2,}" />
+                  </label>
                   <label>Tarikh buka *
                     <input id="catalog-plan-start" type="date" required />
                   </label>
@@ -476,14 +479,14 @@
                 <div class="catalog-filters">
                   <label class="sr-only" for="catalog-payer">Tapis mengikut pembayar</label>
                   <select id="catalog-payer"><option value="">Semua Pembayar</option></select>
-                  <label class="sr-only" for="catalog-search">Cari nama plan</label>
-                  <input id="catalog-search" type="search" placeholder="Cari nama plan..." />
+                  <label class="sr-only" for="catalog-search">Cari kod atau nama plan</label>
+                  <input id="catalog-search" type="search" placeholder="Cari kod atau nama plan..." />
                 </div>
               </div>
               <div class="table-wrap">
                 <table class="member-table">
-                  <thead><tr><th>PEMBAYAR</th><th>NAMA PLAN</th><th>REWARD</th><th>REKOD</th><th>STATUS</th><th>TINDAKAN</th></tr></thead>
-                  <tbody id="catalog-plan-list"><tr><td class="no-member-data" colspan="6">Senarai plan sedang dimuatkan.</td></tr></tbody>
+                  <thead><tr><th>PEMBAYAR</th><th>KOD PLAN</th><th>NAMA PLAN</th><th>REWARD</th><th>REKOD</th><th>STATUS</th><th>TINDAKAN</th></tr></thead>
+                  <tbody id="catalog-plan-list"><tr><td class="no-member-data" colspan="7">Senarai plan sedang dimuatkan.</td></tr></tbody>
                 </table>
               </div>
             </section>
@@ -494,7 +497,7 @@
               <div class="catalog-preview-layout">
                 <div class="catalog-preview-sidebar">
                   <label for="catalog-preview-search" class="sr-only">Cari nama plan</label>
-                  <input id="catalog-preview-search" type="search" placeholder="Cari nama plan..." />
+                  <input id="catalog-preview-search" type="search" placeholder="Cari kod atau nama plan..." />
                   <label for="catalog-preview-status" class="sr-only">Tapis status plan</label>
                   <select id="catalog-preview-status">
                     <option value="">Semua status</option>

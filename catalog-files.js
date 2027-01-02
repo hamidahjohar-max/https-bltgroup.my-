@@ -2,7 +2,8 @@
   "use strict";
   const optionalColumns = Array.from({ length: 7 }, (_, i) => [`lajur_${i + 1}`, `amaun_${i + 1}`]).flat();
   const headers = (kind) => [
-    "pembayar", kind === "plan" ? "nama_plan" : "nama_reward", "tarikh_buka", "tarikh_tutup",
+    "pembayar", ...(kind === "plan" ? ["kod_plan"] : []),
+    kind === "plan" ? "nama_plan" : "nama_reward", "tarikh_buka", "tarikh_tutup",
     kind === "plan" ? "status" : "plan_ditag",
     ...(kind === "reward" ? ["status"] : []),
     "nama_modal", "modal", ...optionalColumns, "ganjaran_tambahan",
@@ -40,8 +41,9 @@
     if (rows.length > 5001) throw new Error("Fail melebihi had 5,000 baris.");
     const expected = headers(kind);
     const heading = rows[0].map((cell) => text(cell).replace(/^\uFEFF/, "").toLowerCase());
+    const optional = new Set(["kod_plan", ...(kind === "reward" ? ["status"] : [])]);
     if (new Set(heading).size !== heading.length ||
-        expected.some((column) => !heading.includes(column) && !(kind === "reward" && column === "status"))) {
+        expected.some((column) => !heading.includes(column) && !optional.has(column))) {
       throw new Error("Lajur fail tidak sepadan dengan templat. Muat turun templat baharu.");
     }
     const indexes = Object.fromEntries(expected.map((column) => [column, heading.indexOf(column)]));
@@ -49,12 +51,15 @@
     rows.slice(1).forEach((row, index) => {
       if (!row.some((cell) => text(cell))) return;
       const item = Object.fromEntries(expected.map((column) => [
-        column, indexes[column] < 0 && kind === "reward" && column === "status" ? "AKTIF" : row[indexes[column]] ?? "",
+        column, indexes[column] < 0
+          ? column === "status" ? "AKTIF" : ""
+          : row[indexes[column]] ?? "",
       ]));
       const payer = text(item.pembayar);
       const name = text(item[kind === "plan" ? "nama_plan" : "nama_reward"]);
+      const planCode = text(item.kod_plan).toUpperCase();
       const groupKey = `${key(payer)}\u0000${key(name)}`;
-      if (!groups.has(groupKey)) groups.set(groupKey, { payer, name, rows: [], line: index + 2 });
+      if (!groups.has(groupKey)) groups.set(groupKey, { payer, name, planCode, rows: [], line: index + 2 });
       groups.get(groupKey).rows.push(item);
     });
     const payerMap = new Map(payers.map((payer) => [key(payer.name), payer]));
@@ -68,6 +73,13 @@
         const payer = payerMap.get(key(group.payer));
         if (!group.payer || !group.name || group.name.length > 150) throw new Error("Nama pembayar dan nama rekod wajib diisi.");
         if (!payer) throw new Error(`Pembayar "${group.payer}" tidak dijumpai.`);
+        if (group.planCode && !/^[A-Z0-9]+-\d{2,}$/.test(group.planCode)) {
+          throw new Error("Kod Plan mesti menggunakan format seperti RBO-01.");
+        }
+        if (kind === "plan" && group.planCode && plans.some((plan) =>
+          plan.payer_id === payer.id && key(plan.plan_code) === key(group.planCode))) {
+          throw new Error("Kod Plan sudah digunakan.");
+        }
         if (existing.some((item) => item.payer_id === payer.id && key(item.name) === key(group.name))) {
           throw new Error("Rekod sudah wujud; tidak diubah.");
         }
@@ -84,8 +96,10 @@
         }
         const planNames = kind === "reward" ? text(first.plan_ditag).split("|").map((name) => name.trim()).filter(Boolean) : [];
         const linked = planNames.map((name) => {
-          const found = plans.find((plan) => plan.payer_id === payer.id && key(plan.name) === key(name));
-          if (!found) throw new Error(`Plan "${name}" tidak dijumpai untuk pembayar ini.`);
+          const eligible = plans.filter((plan) => plan.payer_id === payer.id);
+          const found = eligible.find((plan) => key(plan.plan_code) === key(name)) ||
+            eligible.find((plan) => key(plan.name) === key(name));
+          if (!found) throw new Error(`Plan atau kod "${name}" tidak dijumpai untuk pembayar ini.`);
           return found.id;
         });
         if (kind === "reward" && (!linked.length || new Set(linked).size !== linked.length)) {
@@ -98,6 +112,7 @@
         const columns = labels.map((label, index) => label ? { id: `amount-${index + 1}`, label } : null).filter(Boolean);
         const tiers = group.rows.map((row, index) => {
           if (dateText(row.tarikh_buka) !== startsOn || dateText(row.tarikh_tutup) !== endsOn ||
+              text(row.kod_plan).toUpperCase() !== group.planCode ||
               text(row[kind === "plan" ? "status" : "plan_ditag"]) !== text(first[kind === "plan" ? "status" : "plan_ditag"]) ||
               (kind === "reward" && text(row.status).toUpperCase() !== status) ||
               labels.some((label, i) => label !== text(i === 0 ? row.nama_modal : row[`lajur_${i}`]))) {
@@ -119,7 +134,8 @@
         });
         records.push({
           action: kind === "plan" ? "import-catalog-plan" : "import-reward-plan",
-          name: group.name, payerId: payer.id, startsOn, endsOn,
+          name: group.name, ...(kind === "plan" ? { planCode: group.planCode } : {}),
+          payerId: payer.id, startsOn, endsOn,
           isActive: status === "AKTIF",
           ...(kind === "reward" ? { catalogPlanIds: linked } : {}),
           tierConfig: { columns, tiers, modalColumnId: "amount-1" }, line: group.line,
@@ -133,7 +149,9 @@
   }
   function recordsToRows(kind, records, payers, plans) {
     const payerNames = new Map(payers.map((item) => [item.id, item.name]));
-    const planNames = new Map(plans.map((item) => [item.id, item.name]));
+    const planNames = new Map(plans.map((item) => [
+      item.id, item.plan_code || item.name,
+    ]));
     const rows = [headers(kind)];
     for (const record of records) {
       const config = record.tier_config;
@@ -148,7 +166,9 @@
       }
       if (!config) {
         rows.push([
-          payerNames.get(record.payer_id) || "", record.name, record.starts_on || "", record.ends_on || "",
+          payerNames.get(record.payer_id) || "",
+          ...(kind === "plan" ? [record.plan_code || ""] : []),
+          record.name, record.starts_on || "", record.ends_on || "",
           kind === "plan" ? (record.is_active ? "AKTIF" : "TIDAK AKTIF") : links,
           ...(kind === "reward" ? [record.is_active === false ? "TIDAK AKTIF" : "AKTIF"] : []),
           "", "", ...Array(14).fill(""), "",
@@ -160,7 +180,9 @@
       const others = config.columns.filter((column) => column.id !== modal.id);
       for (const tier of config.tiers) {
         const values = [
-          payerNames.get(record.payer_id) || "", record.name, record.starts_on || "", record.ends_on || "",
+          payerNames.get(record.payer_id) || "",
+          ...(kind === "plan" ? [record.plan_code || ""] : []),
+          record.name, record.starts_on || "", record.ends_on || "",
           kind === "plan" ? (record.is_active ? "AKTIF" : "TIDAK AKTIF") : links,
           ...(kind === "reward" ? [record.is_active === false ? "TIDAK AKTIF" : "AKTIF"] : []),
           modal.label, tier.amounts[modal.id],

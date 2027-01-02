@@ -237,7 +237,7 @@ function renderCatalogPreview({
     button.className = "catalog-preview-item";
     button.setAttribute("aria-pressed", String(plan.id === selected.id));
     const title = document.createElement("strong");
-    title.textContent = plan.name;
+    title.textContent = `${plan.plan_code ? `${plan.plan_code} · ` : ""}${plan.name}`;
     const info = document.createElement("small");
     info.textContent = `${date(plan.starts_on)} – ${date(plan.ends_on)} · ${payerNames.get(plan.payer_id) || "—"}`;
     button.append(title);
@@ -261,7 +261,9 @@ function renderCatalogPreview({
   meta.textContent = `Pembayar: ${payerNames.get(selected.payer_id) || "—"}`;
   detail.append(meta);
   if (isReward) {
-    const planNames = new Map(linkedPlans.map((plan) => [plan.id, plan.name]));
+    const planNames = new Map(linkedPlans.map((plan) => [
+      plan.id, `${plan.plan_code ? `${plan.plan_code} · ` : ""}${plan.name}`,
+    ]));
     const links = document.createElement("p");
     links.className = "catalog-preview-meta";
     links.textContent = `Plan ditag: ${selected.catalog_plan_ids.map((id) =>
@@ -273,7 +275,7 @@ function renderCatalogPreview({
   chart.className = "catalog-chart";
   const heading = document.createElement("h3");
   heading.className = "catalog-chart-title";
-  heading.textContent = selected.name;
+  heading.textContent = `${selected.plan_code ? `${selected.plan_code} · ` : ""}${selected.name}`;
   chart.append(heading);
   const dates = document.createElement("div");
   dates.className = "catalog-chart-dates";
@@ -296,7 +298,7 @@ function renderCatalogPreview({
     wrap.className = "catalog-chart-scroll";
     const table = document.createElement("table");
     table.className = "catalog-preview-table";
-    table.setAttribute("aria-label", `Jadual tier ${selected.name}`);
+    table.setAttribute("aria-label", `Jadual tier ${selected.plan_code ? `${selected.plan_code} ` : ""}${selected.name}`);
     const thead = document.createElement("thead");
     const headRow = document.createElement("tr");
     const includeReward = config.tiers.some((tier) => tier.additionalReward);
@@ -657,7 +659,7 @@ if (!window.supabase) {
       for (const plan of plans.filter((item) => item.payer_id === payerId)) {
         const option = document.createElement("option");
         option.value = plan.id;
-        option.textContent = plan.name;
+        option.textContent = `${plan.plan_code ? `${plan.plan_code} · ` : ""}${plan.name}`;
         option.selected = selected.has(plan.id);
         select.append(option);
       }
@@ -665,6 +667,7 @@ if (!window.supabase) {
     function editCatalogPlan(plan) {
       $("catalog-plan-id").value = plan.id;
       $("catalog-plan-name").value = plan.name;
+      $("catalog-plan-code").value = plan.plan_code || "";
       $("catalog-plan-start").value = plan.starts_on || "";
       $("catalog-plan-end").value = plan.ends_on || "";
       $("catalog-plan-payer").value = plan.payer_id;
@@ -703,7 +706,7 @@ if (!window.supabase) {
       const search = $("catalog-preview-search").value.trim().toLocaleLowerCase();
       const status = $("catalog-preview-status").value;
       const visiblePlans = plans.filter((plan) =>
-        (!search || plan.name.toLocaleLowerCase().includes(search)) &&
+        (!search || `${plan.plan_code || ""} ${plan.name}`.toLocaleLowerCase().includes(search)) &&
         (!status || (status === "active" ? catalogStatus(plan, statusToday()).open : !catalogStatus(plan, statusToday()).open)));
       previewSelectedId = renderCatalogPreview({
         plans: visiblePlans, payers, selectedId: previewSelectedId, today: statusToday(),
@@ -774,18 +777,20 @@ if (!window.supabase) {
       }
 
       const payerNames = new Map(payers.map((payer) => [payer.id, payer.name]));
-      const planNames = new Map(plans.map((plan) => [plan.id, plan.name]));
+      const planNames = new Map(plans.map((plan) => [
+        plan.id, `${plan.plan_code ? `${plan.plan_code} · ` : ""}${plan.name}`,
+      ]));
       const filterPayer = $("catalog-payer").value;
       const search = $("catalog-search").value.trim().toLocaleLowerCase();
       const planList = $("catalog-plan-list");
       planList.replaceChildren();
       const visiblePlans = plans.filter((plan) =>
         (!filterPayer || plan.payer_id === filterPayer) &&
-        (!search || plan.name.toLocaleLowerCase().includes(search)));
+        (!search || `${plan.plan_code || ""} ${plan.name}`.toLocaleLowerCase().includes(search)));
       if (!visiblePlans.length) {
         const row = document.createElement("tr");
         const empty = document.createElement("td");
-        empty.colSpan = 6;
+        empty.colSpan = 7;
         empty.className = "no-member-data";
         empty.textContent = plans.length ? "Tiada plan sepadan dengan carian." : "Belum ada Katalog Plan.";
         row.append(empty);
@@ -819,6 +824,7 @@ if (!window.supabase) {
           categoryCell.textContent = payerNames.get(plan.payer_id) || "—";
         }
         row.append(categoryCell);
+        addCell(row, plan.plan_code || "—");
         addCell(row, plan.name);
         const campaignCell = document.createElement("td");
         const campaignNames = rewards
@@ -984,7 +990,7 @@ if (!window.supabase) {
         const search = $("catalog-search").value.trim().toLocaleLowerCase();
         const visiblePlans = plans.filter((plan) =>
           (!filterPayer || plan.payer_id === filterPayer) &&
-          (!search || plan.name.toLocaleLowerCase().includes(search)));
+          (!search || `${plan.plan_code || ""} ${plan.name}`.toLocaleLowerCase().includes(search)));
         const records = template ? [] : kind === "plan" ? visiblePlans : rewards;
         const rows = window.catalogFiles.recordsToRows(kind, records, payers, plans);
         const filename = `${template ? "templat" : "eksport"}-${kind === "plan" ? "plan" : "reward"}-${fileDate()}`;
@@ -1116,7 +1122,8 @@ if (!window.supabase) {
       event.preventDefault();
       void saveRecord($("catalog-plan-submit"), {
         action: "save-catalog-plan", id: $("catalog-plan-id").value || undefined,
-        name: $("catalog-plan-name").value, payerId: $("catalog-plan-payer").value,
+        name: $("catalog-plan-name").value, planCode: $("catalog-plan-code").value,
+        payerId: $("catalog-plan-payer").value,
         startsOn: $("catalog-plan-start").value, endsOn: $("catalog-plan-end").value,
         tierConfig: readTierBuilder("catalog-plan"),
       }, "plan", "Katalog Plan berjaya disimpan.");

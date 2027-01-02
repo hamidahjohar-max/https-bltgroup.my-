@@ -159,10 +159,10 @@ window.initMembers = (client) => {
     select.append(empty);
     const needle = query.trim().toLocaleLowerCase();
     for (const plan of purchasePlans) {
-      if (needle && !plan.name.toLocaleLowerCase().includes(needle)) continue;
+      if (needle && !`${plan.plan_code || ""} ${plan.name}`.toLocaleLowerCase().includes(needle)) continue;
       const option = document.createElement("option");
       option.value = plan.id;
-      option.textContent = `${plan.name}${plan.is_active === false ? " · TUTUP MANUAL" : ""}`;
+      option.textContent = `${plan.plan_code ? `${plan.plan_code} · ` : ""}${plan.name}${plan.is_active === false ? " · TUTUP MANUAL" : ""}`;
       select.append(option);
     }
     if ([...select.options].some((option) => option.value === selected)) select.value = selected;
@@ -184,7 +184,7 @@ window.initMembers = (client) => {
     const items = [
       ["NO. RUJUKAN", purchase.reference],
       ["AHLI", purchase.memberName],
-      ["PLAN", purchase.planName],
+      ["PLAN", `${purchase.planCode ? `${purchase.planCode} · ` : ""}${purchase.planName}`],
       ["AMAUN (RM)", purchase.amount],
       ["TARIKH", purchase.date.split("-").reverse().join("/")],
       ["RESIT", purchase.noReceipt ? "Simpan tanpa resit" : purchase.receiptName],
@@ -564,12 +564,15 @@ window.initMembers = (client) => {
           renderPurchaseCheck(null);
           return;
         }
+        await loadPurchasePlans();
+        const plan = purchasePlans.find((item) => item.id === purchase.catalog_plan_id);
         $("member-purchase-check-message").textContent = "Pembelian ditemui.";
         renderPurchaseCheck({
           id: purchase.id,
           reference: purchase.reference_no,
           memberName: purchase.member_name,
           planName: purchase.plan_name,
+          planCode: plan?.plan_code || "",
           amount: purchase.amount,
           date: purchase.purchase_date,
           receiptName: purchase.receipt_name,

@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handleRequest, validateTierConfig } from "../supabase/functions/manage-catalog/handler.js";
@@ -20,6 +21,16 @@ const tierConfig = {
   }],
   modalColumnId: "amount-1",
 };
+
+test("RBO plan-code migration contains all seventy supplied codes", async () => {
+  const migration = await readFile(new URL(
+    "../supabase/migrations/20270102101500_catalog_plan_codes.sql", import.meta.url,
+  ), "utf8");
+  const codes = [...migration.matchAll(/\('(RBO-\d{2})',\s*'[^']+'\)/g)].map((match) => match[1]);
+  assert.equal(codes.length, 70);
+  assert.deepEqual(codes, Array.from({ length: 70 }, (_, index) =>
+    `RBO-${String(index + 1).padStart(2, "0")}`));
+});
 const json = (body, status = 200) => Response.json(body, { status });
 const request = (body, token = "user-token") => new Request("https://example.com", {
   method: "POST",
@@ -54,12 +65,31 @@ function mockApi(role = "campaign_admin") {
 }
 
 test("catalog access is denied to unrelated admin roles", async () => {
-  for (const role of ["admin", "data_admin"]) {
+  for (const role of ["admin"]) {
     const api = mockApi(role);
     const result = await handleRequest(request({ action: "list" }), env, api.fetcher);
     assert.equal(result.status, 403);
     assert.equal(api.calls.length, 2);
   }
+});
+
+test("data admins can read plans for purchase entry but cannot manage catalog", async () => {
+  const api = mockApi("data_admin");
+  const fetcher = (url, options) => url.includes("/catalog_plans?")
+    ? json([{ id, payer_id: id, plan_code: "RBO-01", name: "Plan", is_active: true }])
+    : api.fetcher(url, options);
+  const listed = await handleRequest(request({ action: "list" }), env, fetcher);
+  assert.equal(listed.status, 200);
+  assert.deepEqual((await listed.json()).catalogPlans, [
+    { id, payer_id: id, plan_code: "RBO-01", name: "Plan", is_active: true },
+  ]);
+  assert.equal(api.calls.some((call) => call.url.includes("/reward_plans?")), false);
+  const update = await handleRequest(request({
+    action: "save-catalog-plan", name: "Plan", payerId: id,
+    startsOn: "2026-01-01", tierConfig,
+  }), env, api.fetcher);
+  assert.equal(update.status, 403);
+  assert.equal(api.calls.some((call) => call.url.includes("/rpc/manage_catalog_record_with_tiers")), false);
 });
 
 test("finance can list catalog plans but cannot change them", async () => {
@@ -88,6 +118,8 @@ test("campaign admins can list catalog data", async () => {
   assert.deepEqual(data.catalogPlans, []);
   assert.deepEqual(data.rewardPlans, []);
   assert.equal(typeof data.serverTime, "number");
+  assert.ok(api.calls.some((call) =>
+    call.url.includes("/catalog_plans?select=id,payer_id,plan_code,name")));
 });
 
 test("master, super and campaign admins can edit catalog plans", async () => {
@@ -100,6 +132,24 @@ test("master, super and campaign admins can edit catalog plans", async () => {
     assert.equal(response.status, 200);
     assert.ok(api.calls.some((call) => call.url.includes("/rpc/manage_catalog_record_with_tiers")));
   }
+});
+
+test("catalog plan codes are normalized and validated before save", async () => {
+  const api = mockApi();
+  const response = await handleRequest(request({
+    action: "save-catalog-plan", name: "Plan", planCode: "rbo-01", payerId: id,
+    startsOn: "2026-01-01", tierConfig,
+  }), env, api.fetcher);
+  assert.equal(response.status, 200);
+  const mutation = api.calls.find((call) =>
+    call.url.includes("/rpc/manage_catalog_record_with_tiers"));
+  assert.equal(JSON.parse(mutation.options.body).p_payload.planCode, "RBO-01");
+
+  const invalid = await handleRequest(request({
+    action: "save-catalog-plan", name: "Plan", planCode: "RBO ONE", payerId: id,
+    startsOn: "2026-01-01", tierConfig,
+  }), env, api.fetcher);
+  assert.equal(invalid.status, 400);
 });
 
 test("catalog reports computed tier-total support", async () => {

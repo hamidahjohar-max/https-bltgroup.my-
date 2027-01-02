@@ -104,7 +104,7 @@ export async function handleRequest(request, env, fetcher = fetch) {
     if (!roleResponse.ok) return reply(500, { error: "Akses tidak dapat disemak." });
     const admins = await responseJson(roleResponse);
     if (!Array.isArray(admins) || admins.length !== 1 ||
-        ![...catalogRoles, "finance_controller"].includes(admins[0].role)) {
+        ![...catalogRoles, "finance_controller", "data_admin"].includes(admins[0].role)) {
       return reply(403, { error: "Anda tidak mempunyai akses kepada Katalog Plan." });
     }
 
@@ -113,8 +113,9 @@ export async function handleRequest(request, env, fetcher = fetch) {
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return reply(400, { error: "Permintaan tidak sah." });
     }
-    if (admins[0].role === "finance_controller" && !["capabilities", "list"].includes(body.action)) {
-      return reply(403, { error: "Finance Controller hanya boleh melihat Katalog Plan." });
+    if (["finance_controller", "data_admin"].includes(admins[0].role) &&
+        !["capabilities", "list"].includes(body.action)) {
+      return reply(403, { error: "Peranan ini hanya boleh membaca senarai Katalog Plan." });
     }
     if (["delete-catalog-plan", "delete-payer", "delete-reward-plan"].includes(body.action) &&
         !["master_admin", "super_admin"].includes(admins[0].role)) {
@@ -182,9 +183,24 @@ export async function handleRequest(request, env, fetcher = fetch) {
     }
 
     if (body.action === "list") {
+      if (admins[0].role === "data_admin") {
+        const plansResponse = await fetcher(
+          `${url}/rest/v1/catalog_plans?select=id,payer_id,plan_code,name,starts_on,ends_on,is_active&order=name.asc`,
+          { headers: apiHeaders },
+        );
+        if (!plansResponse.ok) return reply(500, { error: "Senarai Plan tidak dapat dimuatkan." });
+        const plans = await responseJson(plansResponse);
+        if (!Array.isArray(plans)) return reply(500, { error: "Senarai Plan tidak dapat dibaca." });
+        return reply(200, {
+          payers: [],
+          serverTime: Date.now(),
+          catalogPlans: plans,
+          rewardPlans: [],
+        });
+      }
       const [payersResponse, plansResponse, rewardsResponse, linksResponse, planTiersResponse, rewardTiersResponse] = await Promise.all([
         fetcher(`${url}/rest/v1/catalog_payers?select=id,name&order=name.asc`, { headers: apiHeaders }),
-        fetcher(`${url}/rest/v1/catalog_plans?select=id,payer_id,name,starts_on,ends_on,is_active&order=name.asc`, { headers: apiHeaders }),
+        fetcher(`${url}/rest/v1/catalog_plans?select=id,payer_id,plan_code,name,starts_on,ends_on,is_active&order=name.asc`, { headers: apiHeaders }),
         fetcher(`${url}/rest/v1/reward_plans?select=id,payer_id,name,starts_on,ends_on,is_active&order=name.asc`, { headers: apiHeaders }),
         fetcher(`${url}/rest/v1/reward_plan_catalog_plans?select=reward_plan_id,catalog_plan_id`, { headers: apiHeaders }),
         fetcher(`${url}/rest/v1/catalog_tier_configs?select=record_id,tier_columns,tiers,modal_column_id&entity=eq.catalog_plan`, { headers: apiHeaders }),
@@ -269,6 +285,9 @@ export async function handleRequest(request, env, fetcher = fetch) {
         if (detail?.code === "42501") {
           return reply(403, { error: "Anda tidak mempunyai kebenaran untuk tindakan ini." });
         }
+        if (detail?.message === "PLAN_CODE_REQUIRES_RBO_PAYER") {
+          return reply(400, { error: "Kod Plan RBO hanya boleh digunakan pada Pembayar RBO." });
+        }
         if (detail?.code === "22023" || detail?.code === "22P02") {
           return reply(400, { error: "Maklumat katalog tidak sah." });
         }
@@ -284,8 +303,8 @@ export async function handleRequest(request, env, fetcher = fetch) {
 
     const fields = {
       "save-payer": ["name"],
-      "save-catalog-plan": ["name", "payerId", "startsOn", "endsOn"],
-      "import-catalog-plan": ["name", "payerId", "startsOn", "endsOn"],
+      "save-catalog-plan": ["name", "payerId", "planCode", "startsOn", "endsOn"],
+      "import-catalog-plan": ["name", "payerId", "planCode", "startsOn", "endsOn"],
       "save-reward-plan": ["name", "payerId", "startsOn", "endsOn", "catalogPlanIds"],
       "import-reward-plan": ["name", "payerId", "startsOn", "endsOn", "catalogPlanIds"],
     };
@@ -311,6 +330,16 @@ export async function handleRequest(request, env, fetcher = fetch) {
       return reply(400, { error: "Nama wajib diisi dan tidak melebihi had." });
     }
     payload.name = payload.name.trim();
+    if (["save-catalog-plan", "import-catalog-plan"].includes(body.action)) {
+      if (payload.planCode !== undefined && typeof payload.planCode !== "string") {
+        return reply(400, { error: "Kod Plan tidak sah." });
+      }
+      payload.planCode = typeof payload.planCode === "string" ? payload.planCode.trim().toUpperCase() : "";
+      if (payload.planCode.length > 30 ||
+          (payload.planCode && !/^[A-Z0-9]+-\d{2,}$/.test(payload.planCode))) {
+        return reply(400, { error: "Kod Plan mesti menggunakan format seperti RBO-01." });
+      }
+    }
 
     if (body.action !== "save-payer") {
       if (typeof payload.payerId !== "string" || !uuid.test(payload.payerId) ||
@@ -354,7 +383,13 @@ export async function handleRequest(request, env, fetcher = fetch) {
       if ((importPlan || importReward) && detail?.code === "PGRST202") {
         return reply(503, { error: "Import belum disediakan pada pangkalan data." });
       }
-      if (detail?.code === "23505") return reply(409, { error: "Nama ini sudah digunakan." });
+      if (detail?.code === "23505") return reply(409, { error: "Kod Plan atau nama ini sudah digunakan." });
+      if (detail?.message === "INVALID_PLAN_CODE") {
+        return reply(400, { error: "Kod Plan mesti menggunakan format seperti RBO-01." });
+      }
+      if (detail?.message === "PLAN_CODE_REQUIRES_RBO_PAYER") {
+        return reply(400, { error: "Kod Plan RBO hanya boleh digunakan pada Pembayar RBO." });
+      }
       if (detail?.code === "23503") return reply(400, { error: "Semak pembayar dan Katalog Plan yang dipilih." });
       if (detail?.code === "P0002") return reply(404, { error: "Rekod tidak ditemui." });
       if (detail?.message === "START_DATE_REQUIRED") {

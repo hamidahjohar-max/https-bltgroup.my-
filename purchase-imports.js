@@ -1,6 +1,7 @@
 (function (root) {
   "use strict";
-  const headers = ["no_id", "nama_ahli", "no_rujukan", "pembayar", "nama_plan", "amaun", "tarikh_pembelian", "catatan"];
+  const headers = ["no_id", "nama_ahli", "no_rujukan", "pembayar", "nama_plan", "amaun", "tarikh_pembelian", "catatan", "kod_plan"];
+  const requiredHeaders = headers.filter((header) => header !== "kod_plan");
   function dateText(value) {
     if (Object.prototype.toString.call(value) === "[object Date]" && !Number.isNaN(value.valueOf())) {
       const month = String(value.getMonth() + 1).padStart(2, "0");
@@ -24,7 +25,7 @@
     if (!Array.isArray(rows) || rows.length < 2) throw new Error("Fail kosong atau tiada baris data.");
     if (rows.length > 5001) throw new Error("Fail melebihi had 5,000 baris.");
     const headings = rows[0].map((value) => normalized(value).replace(/^\uFEFF/, "").replaceAll("-", "_"));
-    const missing = headers.filter((header) => !headings.includes(header));
+    const missing = requiredHeaders.filter((header) => !headings.includes(header));
     if (missing.length) throw new Error(`Lajur wajib tiada: ${missing.join(", ")}.`);
     const index = Object.fromEntries(headers.map((header) => [header, headings.indexOf(header)]));
     const records = [];
@@ -43,8 +44,10 @@
         if (!member) throw new Error("Ahli tidak dijumpai.");
         const payer = String(item.pembayar).trim();
         const planName = String(item.nama_plan).trim();
+        const planCode = String(item.kod_plan ?? "").trim();
         const plan = plans.find((value) =>
-          normalized(value.name) === normalized(planName) &&
+          (normalized(value.plan_code) === normalized(planCode || planName) ||
+            normalized(value.name) === normalized(planName)) &&
           (!payer || !value.payerName || normalized(value.payerName) === normalized(payer)));
         if (!plan) throw new Error("Plan atau pembayar tidak dijumpai.");
         const reference = String(item.no_rujukan).trim();
@@ -63,6 +66,7 @@
           memberId: member.id,
           memberName: member.name,
           planId: plan.id,
+          planCode: plan.plan_code || "",
           planName: plan.name,
           amount,
           date,

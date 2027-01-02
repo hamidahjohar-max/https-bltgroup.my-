@@ -51,7 +51,12 @@ Halaman admin boleh dibuka di `/admin.html`.
 12. Jalankan `supabase/migrations/20270101130000_member_purchases.sql` untuk
     jadual pembelian, status, audit dan bucket `member-purchase-receipts`.
     Data pembelian, rujukan, status dan resit disimpan secara berasingan.
-13. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
+13. Jalankan `supabase/migrations/20270102101500_catalog_plan_codes.sql` selepas
+    migrasi katalog. Ia menambah kod Plan dan memadankan kod RBO-01 hingga RBO-70
+    kepada rekod Pembayar `RBO` yang namanya sepadan. Ia tidak mencipta Plan yang
+    tiada; butiran tarikh buka dan tier perlu dilengkapkan sebelum Plan baharu
+    dicipta. Kod unik merentas semua pembayar.
+14. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
    `manage-admins`, dan deploy `manage-catalog`. Pastikan function boleh membaca
    nilai persekitaran Supabase yang sedia ada. Hanya selepas itu terbitkan
    perubahan frontend. Jika frontend diterbitkan dahulu, pengurusan katalog
@@ -95,8 +100,9 @@ Import, eksport dan templat tersedia dalam CSV, Excel `.xlsx` dan `.xls` selepas
 migrasi dan function terkini diterbitkan.
 Kiraan rekod ahli dan plan yang dibeli belum dipaparkan. Hanya
 master admin, super admin dan admin khas boleh mengurus katalog melalui Edge
-Function; finance controller boleh melihat senarai tetapi
-tidak boleh mengubahnya. Akses terus daripada klien disekat oleh RLS.
+Function; finance controller boleh melihat senarai katalog dan admin data hanya
+menerima butiran Plan untuk key-in pembelian. Kedua-dua peranan tidak boleh
+mengubah katalog. Akses terus daripada klien disekat oleh RLS.
 Setiap perubahan katalog direkodkan dalam `admin_catalog_audit`. Katalog plan
 dipautkan kepada tepat satu pembayar, manakala Reward (Reward Plan dalam
 pangkalan data) mesti memautkan sekurang-kurangnya satu Katalog Plan daripada

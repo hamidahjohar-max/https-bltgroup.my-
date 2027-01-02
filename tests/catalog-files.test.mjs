@@ -65,6 +65,33 @@ test("older reward templates without a status column remain importable as automa
   assert.equal(result.records[0].isActive, true);
 });
 
+test("plan codes roundtrip and reward links accept plan codes", () => {
+  const codedPlan = {
+    id: "plan-rbo-1", payer_id: "payer-1", plan_code: "RBO-01", name: "GLOWING SNOW 1",
+  };
+  const planRows = files.recordsToRows("plan", [{
+    ...codedPlan, starts_on: "2026-03-01", is_active: true, tier_config: config,
+  }], payers, []);
+  assert.equal(planRows[0][1], "kod_plan");
+  assert.equal(planRows[1][1], "RBO-01");
+  const importedPlan = files.rowsToRecords("plan", planRows, payers, [], []);
+  assert.deepEqual(importedPlan.errors, []);
+  assert.equal(importedPlan.records[0].planCode, "RBO-01");
+  const legacyPlanRows = planRows.map((row) => row.filter((_, index) => index !== 1));
+  const importedLegacyPlan = files.rowsToRecords("plan", legacyPlanRows, payers, [], []);
+  assert.deepEqual(importedLegacyPlan.errors, []);
+  assert.equal(importedLegacyPlan.records[0].planCode, "");
+
+  const rewardRows = files.recordsToRows("reward", [{
+    payer_id: "payer-1", name: "Reward", is_active: true, tier_config: config,
+    catalog_plan_ids: [codedPlan.id],
+  }], payers, [codedPlan]);
+  assert.equal(rewardRows[1][4], "RBO-01");
+  const importedReward = files.rowsToRecords("reward", rewardRows, payers, [codedPlan], []);
+  assert.deepEqual(importedReward.errors, []);
+  assert.deepEqual(importedReward.records[0].catalogPlanIds, [codedPlan.id]);
+});
+
 test("duplicate and invalid records are reported while valid records remain importable", () => {
   const rows = files.recordsToRows("plan", [
     { ...plans[0], starts_on: "2026-01-01", is_active: true, tier_config: config },
@@ -81,7 +108,7 @@ test("duplicate and invalid records are reported while valid records remain impo
 test("inconsistent tiers and rewards linked to a different payer are rejected", () => {
   const plan = { payer_id: "payer-1", name: "New", starts_on: "2026-01-01", is_active: true, tier_config: config };
   const rows = files.recordsToRows("plan", [plan], payers, plans);
-  rows[2][2] = "2026-02-01";
+  rows[2][3] = "2026-02-01";
   assert.match(files.rowsToRecords("plan", rows, payers, plans, []).errors[0], /mesti sama/);
   const reward = { ...plan, catalog_plan_ids: ["plan-1"] };
   const rewardRows = files.recordsToRows("reward", [reward], payers, plans);

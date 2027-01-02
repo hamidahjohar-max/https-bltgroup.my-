@@ -30,6 +30,19 @@ test("CSV/XLS/XLSX purchase rows validate and normalize", () => {
   }
 });
 
+test("purchase imports can match a plan using its code", () => {
+  const rows = [
+    imports.headers,
+    ["BLT-001", "Test Ahli", "R-002", "RBO", "", "100", "2027-01-02", "", "RBO-01"],
+  ];
+  const result = imports.rowsToPurchases(rows,
+    [{ id: "m1", member_no: "BLT-001", name: "Test Ahli" }],
+    [{ id: "p1", name: "GLOWING SNOW 1", plan_code: "RBO-01", payerName: "RBO" }]);
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.records[0].planId, "p1");
+  assert.equal(result.records[0].planCode, "RBO-01");
+});
+
 test("invalid purchase rows report failures and preserve valid rows", () => {
   const headers = imports.headers;
   const rows = [headers,

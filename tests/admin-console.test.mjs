@@ -157,6 +157,8 @@ test("catalog shows two primary groups and tags rewards to a plan", async () => 
   assert.match(html, /data-catalog-subtabs="plan"[\s\S]*?Tambah Plan Baru[\s\S]*?Katalog Plan[\s\S]*?Pembayar/);
   assert.match(html, /data-catalog-subtabs="reward"[\s\S]*?Tambah Reward Baru[\s\S]*?Katalog Reward[\s\S]*?Pembayar/);
   assert.match(html, /Tag Katalog Plan \(wajib\)<select id="reward-plan-catalogs" multiple required/);
+  assert.match(html, /id="catalog-plan-code"[^>]*pattern="\[A-Za-z0-9\]\+-\[0-9\]\{2,\}"/);
+  assert.match(html, /<th>PEMBAYAR<\/th><th>KOD PLAN<\/th><th>NAMA PLAN<\/th>/);
 });
 
 test("catalog preview renders saved tiers and respects delete permission", async () => {
