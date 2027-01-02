@@ -1101,13 +1101,13 @@ button.plan-status { cursor: pointer; }
 .catalog-chart-scroll { width: 100%; overflow-x: auto; }
 .catalog-preview-table { width: 100%; min-width: 500px; border-collapse: collapse; color: #0b1f3d; font-size: 14px; }
 .catalog-preview-table th, .catalog-preview-table td {
-  padding: 12px 10px;
+  padding: 8px 10px;
   border: 1px solid #2459a1;
   text-align: center;
   white-space: nowrap;
 }
 .catalog-preview-table th { color: #fff; background: #0b1f3d; font-weight: 600; }
-.catalog-preview-table td { background: #fff; }
+.catalog-preview-table td { background: #fff; font-weight: 600; }
 .catalog-preview-table tbody tr:nth-child(even) td { background: #e8eff7; }
 .catalog-chart-empty { margin: 0; padding: 16px; }
 .catalog-preview-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
