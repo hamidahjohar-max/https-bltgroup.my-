@@ -212,6 +212,7 @@ test("catalog preview renders saved tiers and respects delete permission", async
   assert.match(findClass(chart, "catalog-chart-dates").textContent, /Tarikh tutup: Tidak ditetapkan/);
   const table = findClass(chart, "catalog-preview-table");
   assert.equal(table.attributes["aria-label"], "Jadual tier RBO SI");
+  assert.equal(table.children[0].children[0].children[1].textContent, "Modal (RM)");
   assert.equal(table.children[1].children.length, 2);
   assert.match(table.textContent, /8,300,000/);
   assert.match(table.textContent, /9,000,000/);
@@ -238,6 +239,7 @@ test("catalog preview renders saved tiers and respects delete permission", async
   assert.match(element("reward-preview-detail").textContent, /TUTUP MANUAL/);
   assert.equal(findClass(element("reward-preview-detail"), "catalog-chart-title").textContent, "Reward A");
   assert.equal(findClass(element("reward-preview-detail"), "catalog-preview-table").attributes["aria-label"], "Jadual tier Reward A");
+  assert.equal(findClass(element("reward-preview-detail"), "catalog-preview-table").children[0].children[0].children[1].textContent, "Modal (RM)");
   assert.doesNotMatch(element("reward-preview-detail").textContent, /Padam Reward/);
   assert.doesNotMatch(element("reward-preview-detail").textContent, /TIDAK AKTIF|Salin Plan/);
   let deletedReward;

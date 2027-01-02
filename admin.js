@@ -303,7 +303,7 @@ function renderCatalogPreview({
     for (const label of [
       "TIER",
       ...config.columns.map((column) =>
-        `${column.label}${column.id === config.modalColumnId ? " (MODAL)" : ""} (RM)`),
+        `${column.label}${column.id === config.modalColumnId && column.label.trim().toUpperCase() !== "MODAL" ? " (MODAL)" : ""} (RM)`),
       "JUMLAH PO (RM)",
       ...(includeReward ? ["GANJARAN TAMBAHAN"] : []),
     ]) {
