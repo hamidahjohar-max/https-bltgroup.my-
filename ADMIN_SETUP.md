@@ -56,7 +56,10 @@ Halaman admin boleh dibuka di `/admin.html`.
     kepada rekod Pembayar `RBO` yang namanya sepadan. Ia tidak mencipta Plan yang
     tiada; butiran tarikh buka dan tier perlu dilengkapkan sebelum Plan baharu
     dicipta. Kod unik merentas semua pembayar.
-14. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
+14. Jalankan `supabase/migrations/20270102131000_allow_plan_codes_all_payers.sql`
+    untuk membenarkan kod Plan bagi semua pembayar. Pemetaan sedia ada RBO
+    dikekalkan dan kod masih mesti unik.
+15. Deploy semula **kedua-dua** fail `index.ts` dan `handler.js` bagi Edge Function
    `manage-admins`, dan deploy `manage-catalog`. Pastikan function boleh membaca
    nilai persekitaran Supabase yang sedia ada. Hanya selepas itu terbitkan
    perubahan frontend. Jika frontend diterbitkan dahulu, pengurusan katalog

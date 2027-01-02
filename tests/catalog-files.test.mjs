@@ -92,6 +92,22 @@ test("plan codes roundtrip and reward links accept plan codes", () => {
   assert.deepEqual(importedReward.records[0].catalogPlanIds, [codedPlan.id]);
 });
 
+test("plan codes can be used for other payers but must be globally unique", () => {
+  const allPayers = [...payers, { id: "payer-2", name: "VVIP LBO" }];
+  const plan = {
+    payer_id: "payer-2", plan_code: "LBO-01", name: "LBO ONE OFF 2",
+    starts_on: "2026-10-22", is_active: true, tier_config: config,
+  };
+  const rows = files.recordsToRows("plan", [plan], allPayers, []);
+  const imported = files.rowsToRecords("plan", rows, allPayers, [], []);
+  assert.deepEqual(imported.errors, []);
+  assert.equal(imported.records[0].planCode, "LBO-01");
+  const duplicate = files.rowsToRecords("plan", rows, allPayers, [
+    { id: "other", payer_id: "payer-1", plan_code: "LBO-01", name: "Other" },
+  ], []);
+  assert.match(duplicate.errors[0], /Kod Plan sudah digunakan/);
+});
+
 test("duplicate and invalid records are reported while valid records remain importable", () => {
   const rows = files.recordsToRows("plan", [
     { ...plans[0], starts_on: "2026-01-01", is_active: true, tier_config: config },

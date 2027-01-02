@@ -77,7 +77,7 @@
           throw new Error("Kod Plan mesti menggunakan format seperti RBO-01.");
         }
         if (kind === "plan" && group.planCode && plans.some((plan) =>
-          plan.payer_id === payer.id && key(plan.plan_code) === key(group.planCode))) {
+          key(plan.plan_code) === key(group.planCode))) {
           throw new Error("Kod Plan sudah digunakan.");
         }
         if (existing.some((item) => item.payer_id === payer.id && key(item.name) === key(group.name))) {
